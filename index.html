@@ -6,8 +6,8 @@
 @media(max-width:560px){header .shell{align-items:flex-start;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}.hero{align-items:flex-start}.hero p{font-size:.88rem}.state{font-size:.75rem;padding:3px 8px}.type{padding:11px 8px 12px 29px;min-height:72px}.type:before{left:9px;top:18px;width:11px;height:11px}.type.on:before{width:5px;height:5px}.type small{font-size:.76rem}.types{gap:6px}.nav{gap:0;margin:14px 0 10px}.nav button{font-size:.78rem}.fields{gap:10px}.unit em{font-size:.7rem}.card{padding:16px}.hint{font-size:.76rem}.brand{font-size:.98rem}.tools{gap:4px}.tools button{font-size:.78rem;padding:.3rem .45rem}}
 @media print{header,.nav,.types,.tools,.foot,.flash,.noprint{display:none!important}.layout{display:block}.side{position:static}.card,.readout{break-inside:avoid}.hero{margin:6px 0}.scroll{overflow:visible}body{background:white}}
 .tag{display:inline-block;color:#49675a;font-size:.68rem;font-weight:500;letter-spacing:.02em;vertical-align:middle;margin-left:2px}.seg+.fields{margin-top:12px}footer a{color:var(--green);font-weight:650}.type small{line-height:1.4}@media(max-width:560px){.scroll td,.scroll th{padding:6px;font-size:.82rem}}
-.unit input[aria-invalid="true"],.scroll input[aria-invalid="true"]{background:#fff3e8}.hint{line-height:1.55}.group .notice{font-size:.88rem}</style></head><body><header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true"></span>场站收益测算</div><div class="tools"><button class="primary" data-act="new">新建项目</button><button data-act="demo">载入示例</button><button data-act="save">保存项目</button><button data-act="open">打开项目</button></div></div></header>
-<main class="shell"><div class="hero"><div><h1>充电场站收益测算</h1><p>选场站、填数据，看首年能收回多少钱、预计几年回本。</p></div><span id="state" class="state"></span></div>
+.unit input[aria-invalid="true"],.scroll input[aria-invalid="true"]{background:#fff3e8}.hint{line-height:1.55}.group .notice{font-size:.88rem}.audit{margin:24px 0;padding:16px;border:1px solid #bbd5c2;border-radius:12px;background:#f7faf6;scroll-margin-top:1.2rem}.audit .preset{margin:10px 0}.year-pick{margin-top:18px;display:flex;align-items:center;gap:10px}.workings{margin:0 0 12px}.workings>div{padding:10px 0;border-bottom:1px solid var(--line)}.workings dt{font-weight:680}.workings dd{color:var(--muted);margin:2px 0;font-size:.9rem;overflow-wrap:anywhere}.workings .math{color:var(--deep);font-variant-numeric:tabular-nums}.side-audit{margin-top:16px;background:#224f44;color:white;border-color:#709587;font-size:.87rem}.side-audit:hover{background:#2a6052}.group .fields+.fields{margin-top:12px}.audit table{font-size:.85rem}@media(max-width:560px){.nav{gap:3px}.nav button{padding:6px 5px}.nav i{display:none}.audit{padding:12px}.preset button{font-size:.88rem}}@media print{.preset,.side-audit,.year-pick{display:none!important}.layout .card,.audit{break-inside:auto}}</style></head><body><header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true"></span>场站收益测算</div><div class="tools"><button class="primary" data-act="new">新建项目</button><button data-act="demo">载入示例</button><button data-act="save">保存项目</button><button data-act="open">打开项目</button></div></div></header>
+<main class="shell"><div class="hero"><div><h1>充电场站收益测算</h1><p>从设备和报价算到逐年收益，每一步都能查看计算依据。</p></div><span id="state" class="state"></span></div>
 <div class="types"><button class="type" data-mode="pure"><b>纯充电站</b><small>充电服务、电费与运营成本</small></button><button class="type" data-mode="hybrid"><b>光储充站</b><small>在同一场站加建光伏与储能</small></button></div>
 <nav id="nav" class="nav" aria-label="测算步骤"></nav><div class="layout"><article id="form" class="card"></article><aside id="side" class="side"></aside></div><footer><a id="offline" href="场站收益测算器.html" download="场站收益测算器.html">下载离线网页</a>　项目数据保存在本机浏览器。「保存项目」可导出参数，在其他设备继续测算。</footer></main><input id="file" type="file" accept=".json,application/json" hidden><div id="msg" class="flash" role="status" hidden></div>
 <script>
@@ -27,39 +27,65 @@ function schedule(){return Array.from({length:24},(_,h)=>{
  const phase=h<6?1:h>=8&&h<12?2:h>=12&&h<15?3:h>=17&&h<21?4:0;
  return {load:demandWeights[h],sun:sunWeights[h],band:phase===1?'valley':phase===2||phase===4?'peak':'flat',phase};
 });}
+// Dispatch one complete charge/discharge window of a typical operating day.
+function dispatchWindow(a,rows,round,y){
+ const charging=rows.filter(h=>h.phase===round*2+1),releasing=rows.filter(h=>h.phase===round*2+2);
+ const total=(hours,fn)=>sum(hours.map(fn)),room=total(releasing,h=>h.dischargeRoom);
+ if(!room)return null;
+ const eta=a.eff/100,shortage=total(releasing,h=>h.shortRoom);
+ const replaceable=total(releasing,h=>h.dischargeRoom-h.shortRoom);
+ const priceForSavings=replaceable?total(releasing,h=>h.price*(h.dischargeRoom-h.shortRoom))/replaceable:0;
+ const cap=a.storage*a.dod/100*(1-a.storeFade/100)**(y-1);
+ const limit=Math.min(room/eta,cap),priority=Math.min(shortage/eta,limit);
+ const availableSolar=h=>a.metering==='shared'?Math.min(h.excess,+a.pcs):0;
+ const solarRoom=total(charging,availableSolar);
+ const solarAllowance=priceForSavings*eta*(a.rights/100)>a.feed?limit:priority;
+ const fromSolar=Math.min(solarRoom,solarAllowance);
+ // A shared meter can import in an hour only once all available surplus is used.
+ const availableGrid=h=>(fromSolar<solarRoom&&availableSolar(h)>0)?0:Math.min(h.chargeRoom,a.pcs-availableSolar(h));
+ const gridRoom=total(charging,availableGrid);
+ const buy=gridRoom?total(charging,h=>h.price*availableGrid(h))/gridRoom:0;
+ const gridAllowance=priceForSavings*eta>buy&&a.rights>0?limit:priority;
+ const fromGrid=Math.min(gridRoom,Math.max(0,gridAllowance-fromSolar));
+ for(const h of charging){
+  h.solarIn=solarRoom?fromSolar*availableSolar(h)/solarRoom:0;
+  h.gridIn=gridRoom?fromGrid*availableGrid(h)/gridRoom:0;
+ }
+ const out=(fromSolar+fromGrid)*eta,newLoad=Math.min(out,shortage);
+ let avoided=0;
+ for(const h of releasing){
+  const added=shortage?newLoad*h.shortRoom/shortage:0;
+  const displaced=replaceable?(out-newLoad)*(h.dischargeRoom-h.shortRoom)/replaceable:0;
+  h.batteryOut=added+displaced;
+  h.sold+=added*(1-a.loss/100);h.ac+=added;
+  avoided+=h.batteryOut*h.price;
+ }
+ return {round:round+1,limit,fromSolar,fromGrid,buy,sell:out?avoided/out:priceForSavings,out,avoided};
+}
+
 // Annual money amounts are in ten thousand yuan. Hourly flows are in kWh.
-function annual(a,hybrid,y){
+function annual(a,hybrid,y,withTrace=false){
  const arr=a.hours, pct=x=>x/100, plan=a.annual[y-1];
- const day=a.method==='fleet'?a.cars*a.battery*a.stops*pct(a.topup)*pct(a.share):a.method==='orders'?a.orders*a.ticket:a.soldDay;
+ const day=a.method==='fleet'?a.cars*a.battery*a.stops*pct(a.topup)*pct(a.share):a.method==='orders'?a.orders*a.ticket:a.method==='hours'?a.charger*a.fullHours:+a.soldDay;
+ const ramp=a.volumeBasis==='actual'?100:+plan.ramp;
  const loadSum=sum(arr.map(h=>+h.load)),sunSum=sum(arr.map(h=>+h.sun));
  const pvAnnual=hybrid?a.pv*a.sunH*(1-pct(a.pvFade))**(y-1):0;
+ const joint=hybrid&&a.supplyMode==='joint',delivery=1-pct(a.loss);
  const rows=arr.map(h=>{
-  const want=day*pct(plan.ramp)*h.load/loadSum,price=value(h.custom)?+h.custom:+a[h.band];
-  const sold=Math.min(want,+a.charger,a.grid*(1-pct(a.loss))),ac=sold/(1-pct(a.loss));
-  const gen=pvAnnual?(pvAnnual/365)*h.sun/sunSum:0,pvUse=Math.min(gen,ac);
-  return {want,sold,ac,pvUse,excess:gen-pvUse,price,phase:+h.phase,
-   chargeRoom:Math.min(a.pcs,Math.max(0,a.grid-ac+pvUse)),dischargeRoom:Math.min(a.pcs,ac-pvUse)};
+  const want=day*pct(ramp)*h.load/loadSum,price=value(h.custom)?+h.custom:+a[h.band];
+  const target=Math.min(want,+a.charger),gen=pvAnnual?(pvAnnual/365)*h.sun/sunSum:0;
+  const sold=Math.min(target,(+a.grid+(joint?gen:0))*delivery),ac=sold/delivery;
+  const pvUse=Math.min(gen,ac),extra=joint?Math.max(0,target/delivery-ac):0;
+  return {want,sold,ac,pvUse,excess:gen-pvUse,price,phase:+h.phase,solarIn:0,gridIn:0,batteryOut:0,
+   shortRoom:Math.min(+a.pcs,extra),chargeRoom:Math.min(+a.pcs,Math.max(0,a.grid-ac+pvUse)),
+   dischargeRoom:Math.min(+a.pcs,Math.max(0,ac-pvUse+extra))};
  });
+ const cycles=hybrid?[0,1].map(round=>dispatchWindow(a,rows,round,y)).filter(Boolean):[];
+ const solarCharged=sum(cycles.map(c=>c.fromSolar)),charged=solarCharged+sum(cycles.map(c=>c.fromGrid));
+ const discharged=sum(cycles.map(c=>c.out)),storageBill=sum(cycles.map(c=>c.fromGrid*c.buy)),avoided=sum(cycles.map(c=>c.avoided));
  const times=(fn)=>sum(rows.map(fn))*a.days/10000;
  const requested=times(h=>h.want),q=times(h=>h.sold),electric=times(h=>h.sold*(a.bill==='pass'?h.price:a.retail)),gridBill=times(h=>h.ac*h.price);
  const service=q*a.fee,platform=service*pct(a.platform),fixed=(a.costMode==='total'?+a.opex:+a.staff + +a.maint + +a.insure + +a.otherOp) + +a.rent + +plan.basic;
- let charged=0,discharged=0,storageBill=0,avoided=0,solarCharged=0;
- if(hybrid){for(let round=0;round<2;round++){
-  const x=rows.filter(h=>h.phase===round*2+1),z=rows.filter(h=>h.phase===round*2+2);
-  const oc=sum(z.map(h=>h.dischargeRoom));if(!oc)continue;
-  const sell=sum(z.map(h=>h.price*h.dischargeRoom))/oc,eta=pct(a.eff);
-  const limit=Math.min(oc/eta,a.storage*pct(a.dod)*(1-pct(a.storeFade))**(y-1));
-  const shared=a.metering==='shared';
-  const availableSolar=h=>shared?Math.min(h.excess,+a.pcs):0;
-  const solarRoom=sum(x.map(availableSolar));
-  const fromSolar=sell*eta*pct(a.rights)>a.feed?Math.min(solarRoom,limit):0;
-  // A shared meter imports only after surplus at that hour has been absorbed.
-  const gridRoom=h=>(fromSolar<solarRoom && availableSolar(h)>0)?0:Math.min(h.chargeRoom,a.pcs-availableSolar(h));
-  const ic=sum(x.map(gridRoom)),buy=ic?sum(x.map(h=>h.price*gridRoom(h)))/ic:0;
-  const fromGrid=ic && sell*eta>buy && a.rights>0?Math.min(ic,limit-fromSolar):0;
-  const input=fromSolar+fromGrid;
-  solarCharged+=fromSolar;charged+=input;discharged+=input*eta;storageBill+=fromGrid*buy;avoided+=input*eta*sell;
- }}
  const pvToBattery=solarCharged*a.days/10000;
  const pvUsed=times(h=>h.pvUse),pvSaved=times(h=>h.pvUse*h.price),surplus=Math.max(0,pvAnnual/10000-pvUsed-pvToBattery);
  const solarExport=hybrid?Math.max(0,surplus)*a.feed:0;
@@ -70,7 +96,8 @@ function annual(a,hybrid,y){
  const opGrant=q*grantRate,op=service+electric-gridBill-platform-fixed+energyGain-pvOp-stOp-repair+opGrant;
  const rate=q?(service+electric-gridBill-platform)/q:null;
  const breakeven=unit=>unit===null?null:unit>0?fixed/unit:fixed===0?0:null;
- return {q,requested,service,electric,gridBill,platform,fixed,pvUsed,pvToBattery,pvAnnual:pvAnnual/10000,surplus,solarExport,pvSaved,storageGross,charged:charged*a.days/10000,discharged:discharged*a.days/10000,energyGain,pvOp,stOp,repair,opGrant,op,rate,breakEven:breakeven(rate),subsidizedBreakEven:breakeven(rate===null?null:rate+grantRate),solarCap,storageCap};
+ const trace=withTrace?{day,ramp,rows,cycles,avoidedDaily:avoided,chargeCostDaily:storageBill}:undefined;
+ return {trace,q,requested,service,electric,gridBill,platform,fixed,pvUsed,pvToBattery,pvAnnual:pvAnnual/10000,surplus,solarExport,pvSaved,storageGross,charged:charged*a.days/10000,discharged:discharged*a.days/10000,energyGain,pvOp,stOp,repair,opGrant,op,rate,breakEven:breakeven(rate),subsidizedBreakEven:breakeven(rate===null?null:rate+grantRate),solarCap,storageCap};
 }
 function payback(cf,ordinary){
  let acc=cf[0];if(acc>=0)return null;
@@ -108,7 +135,7 @@ function calculate(a,hybrid){
   cf.push(flow);eq.push(eqFlow);
   const ordinaryOp=b.op+b.repair;
   const recurring=ordinaryOp-Math.max(0,ordinaryOp-dep)*a.tax/100;
-  rows.push({...b,grant,dep,tax,equityTax,profit,terminal,flow,eqFlow,interest,principal,recurring,cum:sum(cf)});
+  rows.push({...b,openingBalance:balance+principal,grant,dep,tax,equityTax,profit,terminal,flow,eqFlow,interest,principal,recurring,cum:sum(cf)});
  }
  const disc=cf.map((v,i)=>v/(1+a.disc/100)**i);
  const recurring=rows.map(r=>r.recurring);
@@ -119,38 +146,40 @@ function calculate(a,hybrid){
 // id, label, unit, example, project starting value, maximum, evidence
 const fields={
  cars:['实际出勤车数','辆',45,'',100000,'从排班表取稳定运营日实际出车数。'],battery:['单车电池容量','度',280,'',10000,'混合车型可填按车数加权的平均值。'],stops:['单车每天充电','次',1.5,'',48,'包括车辆在其他站点的充电。'],topup:['每次补入电量比例','%',70,'',100,'例如从20%充至90%，填写70。'],share:['本站取得的充电份额','%',85,'',100,'按车队合同或充电流水，估算本站承接比例。'],
- orders:['日均充电订单','单',120,'',1e6,'用相似站点订单或运营记录，填稳定运营日。'],ticket:['每单平均充电量','度',42,'',3000,'可用样本站实际售电量除以订单数。'],soldDay:['稳定期日均需求电量','度/日',10000,'',1e8,'可取历史售电量或合同日保底量；投产爬坡另算。'],
- days:['每年营业天数','天',350,365,365,'结合停运、节假日与车队班次。'],fee:['实收充电服务费','元/度',.35,'',20,'填优惠后的服务费；电费另算。'],charger:['充电设备总功率','kW',2400,'',1e7,'设备清单中的同时可交付直流功率。'],grid:['有效接入功率','kW',2200,'',1e7,'按供电批复，扣其他负荷；kVA 应先乘功率因数。'],
+ fullHours:['每日等效满负荷充电小时','小时/日',3,'',24,'用日售电量除以全站充电设备总功率。例如 1,000 kW 的站日售 3,000 度，填 3 小时。只有按全天 24 小时计算的功率利用率时，可用 24 × 利用率换算。'],
+ orders:['日均充电订单','单',120,'',1e6,'用相似站点订单或运营记录，填稳定运营日。'],ticket:['每单平均充电量','度',42,'',3000,'可用样本站实际售电量除以订单数。'],soldDay:['日均充电量（枪口侧）','度/日',10000,'',1e8,'填枪口已交付的日均度数或合同需求量。若采用现场已实现的日均值，可选择“按当前水平，不再折减”。'],
+ days:['每年营业天数','天',350,365,365,'结合停运、节假日与车队班次。'],fee:['实收充电服务费','元/度',.35,'',20,'填优惠后的服务费；电费另算。'],charger:['充电设备总功率','kW',2400,'',1e7,'填全站可同时向车输出的直流功率。多把枪共享同一功率柜时，按功率柜可交付总功率填写。'],grid:['有效接入功率','kW',2200,'',1e7,'按供电批复，扣其他负荷；kVA 应先乘功率因数。'],
  loss:['进线至枪口电损','%',4,4,99,'优先取总表与枪口电量差。'],platform:['另付平台抽成','%服务费',3,0,100,'运维若已包含全部平台费，这里填0。'],retail:['向客户结算的电价','元/度',.75,'',30,'仅电费部分。若合同给综合价，请减掉上面的服务费。'],
  cap:['充电工程总报价','万元',235,'',1e8,'含设备、配电接入、土建、设计验收，不含光伏储能。'],pileCap:['充电设备及安装','万元',90,'',1e8,'从工程报价取设备、枪线及安装费。'],powerCap:['外线、箱变及配电','万元',80,'',1e8,'确认外线和增容由谁承担。'],civilCap:['场地及土建','万元',50,'',1e8,'填一次性土地或硬化、排水、道路造价。'],otherCap:['设计、验收及其他建设','万元',15,0,1e8,'计入开业前一次性建设支出。'],
  opex:['年度基础运维','万元/年',38,'',1e8,'合计人工、维保、保险、固定平台费和杂费，场租及基本电费另填。'],staff:['人员成本','万元/年',22,'',1e8,'含值班、保洁或外包人员。'],maint:['维保和备件','万元/年',10,'',1e8,'按质保范围和年度维保合同估算。'],insure:['保险','万元/年',3,0,1e8,'按年度保费。'],otherOp:['其他固定运营费','万元/年',3,0,1e8,'固定平台、通信、日常杂费。'],rent:['场地租金','万元/年',16,'',1e8,'自有场地或免租可明确填0。'],wc:['开业周转资金','万元',10,0,1e8,'第0年投入，期末收回；考虑车队账期。'],
  pv:['光伏板总装机容量','kWp',200,'',1e7,'看光伏设计方案中的组件总容量。若写 0.2 MWp，换算后填 200 kWp。'],sunH:['每年等效发电小时','小时',1250,'',8760,'看设计方的首年发电预测。例：200 kWp 预计一年发 25 万度，250,000 ÷ 200，填 1250 小时。'],pvUnit:['光伏每瓦建设成本','元/Wp',3,'',100,'用光伏工程总报价（元）除以装机瓦数。例：60 万元建 200 kWp，600,000 ÷ 200,000，填 3 元/Wp。'],pvFade:['光伏发电量每年下降比例','%',.5,.5,100,'查组件质保书或发电预测表。填 0.5 表示第 2 年比第 1 年少发 0.5%，以后逐年计算。'],pvOp:['光伏年运维费率','%初始投资',.8,.8,100,'从清洗、巡检和保险预算取数。年费用 ÷ 光伏建设投资 × 100；如 60 万元投资每年花 4800 元，填 0.8。'],feed:['剩余光伏电的卖电价格','元/度',.28,0,30,'查并网购售电合同或上网结算单。扣除供车、充储后，剩余每度能收多少元就填多少；无上网收入填 0。'],rights:['省下的电费有多少归场站','%',100,100,100,'查能源管理或分成合同。场站和合作方按七三分、场站得七成，填 70。作用于光伏自用和储能节费，上网收入另计。'],
  storage:['储能柜合计容量','kWh',400,'',1e7,'看设备清单，单柜容量 × 柜数。1 kWh 就是 1 度电；报价写 0.43 MWh 时填 430。'],dod:['每轮可用的容量比例','%',90,90,100,'看厂家允许的充放电范围。若电量在 5%～95% 间使用，填 90；上项已填可用充入容量时填 100。'],pcs:['储能最大充放电功率','kW',200,'',1e7,'看储能变流器（PCS）的交流侧额定功率，按同时可运行台数合计。200 kW 满功率运行半小时对应 100 度电。'],eff:['储能充一次再放出的效率','%',90,90,100,'查厂家给出的整套系统往返效率。充入 100 度、最终放出 90 度，填 90。'],stUnit:['储能每度容量建设成本','元/kWh',1050,'',1e6,'用储能系统总报价（元）除以上面填的容量。例：43 万元配 430 kWh，填 1000 元/kWh。'],storeFade:['电池可用容量每年下降比例','%',2,2,100,'查储能质保或容量衰减预测。填 2 表示本年可用 100 度的电池，次年按 98 度计算。'],stOp:['储能年运维费率','%初始投资',1.5,1.5,100,'从储能维保报价取数。年维保费 ÷ 储能建设投资 × 100；如 40 万元的系统每年维保 6000 元，填 1.5。'],repairY:['储能计划大修在第几年','第几年',0,0,30,'查维保计划。如投产后第 6 年有一次大修，填 6；没有专项安排填 0。'],repair:['该次储能大修的总费用','万元',0,0,1e8,'填该年一次性检修预算，单位万元。已计入年度维保的费用勿重复；没有专项检修填 0。'],
- valley:['谷时购电价','元/度',.4,'',30,'从供电账单或购电合同抄谷时每度电单价。仅有统一电价时，峰、平、谷三栏填相同数。'],flat:['平时购电价','元/度',.7,'',30,'从同一份账单抄平时段每度电单价；购电价与另填的充电服务费分别结算。'],peak:['峰时购电价','元/度',1,'',30,'从同一份账单抄峰时每度电单价。另有尖峰价时，可在下方 24 小时安排中为对应小时单独填价。'],
+ valley:['谷时购电价','元/度',.4,'',30,'从供电账单或购电合同抄谷时每度电单价。仅有统一电价时，峰、平、谷三栏填相同数。'],flat:['平时购电价','元/度',.7,'',30,'从同一份账单抄平时段每度电单价；购电价与另填的充电服务费分别结算。'],peak:['峰时购电价','元/度',1,'',30,'从同一份账单抄峰时每度电单价。另有尖峰价时，可在「设备配置」的 24 小时安排中为对应小时单独填价。'],
  years:['运营期限','年',10,10,30,'按租期或经营权年限，支持1至30年。'],depY:['建设资产折旧年限','年',10,10,50,'直线折旧至0，期限与运营期可不同。'],tax:['企业所得税率','%',25,25,100,'核对企业适用税率；亏损当年为零，未跨年抵扣。'],disc:['税后折现率','%',8,8,100,'按投资人的税后要求回报率。'],grant:['一次性建设补贴','万元',0,0,1e8,'仅计两方案均适用、满足条件的补贴。'],grantY:['建设补贴到账年份','第几年',1,1,30,'在运营期内按实际预计到账年计入。'],kwhGrant:['运营补贴单价','元/度',0,0,20,'按实际售电量结算；从投产年起按有效期限计算。'],supportYears:['运营补贴有效年数','年',0,0,30,'从投产年起计算；填0表示整个经营期均适用。'],salvage:['充电资产期末净处置收入','万元',0,0,1e8,'填写已扣处置税费及拆除支出的可回收净额；可为负数。'],hybridSalvage:['期末处置光储设备的净收入','万元',0,0,1e8,'回收报价减去拆除费用和相关税费，只算光伏与储能。若预计净支出 2.5 万元，填 -2.5。'],
  loanPct:['建设投资贷款比例','%',0,0,100,'填0表示全额自筹；仅建设投资参与融资。'],interest:['贷款年利率','%',4,4,100,'按年初贷款余额计息。'],loanYears:['等额本金期限','年',5,5,30,'贷款期限应在经营期以内。']
 };
-const selectOptions={metering:[['grid','储能只用电网充电'],['shared','光伏余电可充电池']],method:[['orders','按每天订单'],['fleet','按车队车辆'],['meter','按已知日电量']],bill:[['pass','电费随实际购电价结算'],['fixed','客户电费按固定单价结算']],capMode:[['total','已有工程总报价'],['items','分项录入报价']],costMode:[['total','已有年度预算'],['items','分项录入成本']],grantTax:[['yes','计入应税收入'],['no','不计入应税收入']]};
+const selectOptions={volumeBasis:[['stable','按稳定期需求，逐年设达产率'],['actual','按当前水平，不再折减']],supplyMode:[['limited','光储只替代购电'],['joint','光储可与电网联合供车']],metering:[['grid','储能只用电网充电'],['shared','光伏余电可充电池']],method:[['orders','按每天订单'],['fleet','按车队车辆'],['meter','按已知日电量'],['hours','按设备利用小时']],bill:[['pass','电费随实际购电价结算'],['fixed','客户电费按固定单价结算']],capMode:[['total','已有工程总报价'],['items','分项录入报价']],costMode:[['total','已有年度预算'],['items','分项录入成本']],grantTax:[['yes','计入应税收入'],['no','不计入应税收入']]};
 const groupKeys={
- fleet:['cars','battery','stops','topup','share'],orders:['orders','ticket'],meter:['soldDay'],base:['fee','days','charger','grid'],quality:['loss','platform'],
- capTotal:['cap'],capItems:['pileCap','powerCap','civilCap','otherCap'],opTotal:['opex'],opItems:['staff','maint','insure','otherOp'],place:['rent','wc'],
- rate:['valley','flat','peak'],solar:['pv','sunH','pvUnit'],store:['storage','dod','pcs','stUnit'],energyEtc:['feed','rights','pvFade','pvOp','eff','storeFade','stOp','repairY','repair','hybridSalvage'],
- funds:['years','tax','disc','depY'],support:['grant','grantY','kwhGrant','supportYears','salvage'],credit:['loanPct','interest','loanYears']
+ fleet:['cars','battery','stops','topup','share'],orders:['orders','ticket'],meter:['soldDay'],hours:['fullHours'],
+ charging:['charger','grid','loss'],solar:['pv','sunH'],storage:['storage','pcs','dod','eff'],
+ capTotal:['cap'],capItems:['pileCap','powerCap','civilCap','otherCap'],
+ opTotal:['opex'],opItems:['staff','maint','insure','otherOp'],rate:['valley','flat','peak']
 };
 function fresh(demo=true){
- const a={mode:'pure',demo,method:'orders',bill:'pass',capMode:'total',costMode:'total',grantTax:'yes',metering:'shared',hours:schedule(),
+ const a={mode:'pure',demo,method:'orders',bill:'pass',capMode:'total',costMode:'total',grantTax:'yes',metering:'shared',volumeBasis:'stable',supplyMode:demo?'joint':'limited',hours:schedule(),
  annual:Array.from({length:30},(_,i)=>({ramp:i===0?80:i===1?90:100,basic:0})),title:demo?'演示项目':'我的项目'};
  for(const [k,def] of Object.entries(fields))a[k]=demo?def[2]:def[3];
  return a;
 }
 function keysFor(a,step,hybrid){
- if(step===0)return [...groupKeys[a.method],...groupKeys.base,...groupKeys.quality,...(a.bill==='fixed'?['retail']:[])];
- if(step===1)return [...groupKeys[a.capMode==='total'?'capTotal':'capItems'],...groupKeys[a.costMode==='total'?'opTotal':'opItems'],...groupKeys.place,...groupKeys.funds,...groupKeys.support,...groupKeys.credit.filter(k=>k==='loanPct'||+a.loanPct)];
- return [...groupKeys.rate,...(hybrid?[...groupKeys.solar,...groupKeys.store,...groupKeys.energyEtc]:[])];
+ if(step===0)return [...groupKeys.charging,...(hybrid?[...groupKeys.solar,...groupKeys.storage,'pvFade','storeFade']:[])];
+ if(step===1)return [...groupKeys[a.capMode==='total'?'capTotal':'capItems'],...(hybrid?['pvUnit','stUnit','hybridSalvage']:[]),'wc','years','depY','disc','grant','grantY','salvage','loanPct',...(+a.loanPct?['interest','loanYears']:[])];
+ if(step===2)return [...groupKeys.rate,...groupKeys[a.costMode==='total'?'opTotal':'opItems'],'rent','platform','tax',...(hybrid?['pvOp','stOp','repairY','repair']:[])];
+ return [...groupKeys[a.method],'days','fee',...(a.bill==='fixed'?['retail']:[]),...(hybrid?['feed','rights']:[]),'kwhGrant','supportYears'];
 }
 function problems(a,hybrid,step=null){
  let errors=[];const add=(s,t,k)=>{if(step===null||step===s)errors.push({s,t,k});};
- for(let s=0;s<3;s++)for(const k of keysFor(a,s,hybrid)){
+ for(let s=0;s<4;s++)for(const k of keysFor(a,s,hybrid)){
   const [n,,,,max]=fields[k],v=a[k];
   if(!value(v)){add(s,'请填写'+n,k);continue}
   const min=['salvage','hybridSalvage'].includes(k)?-max:['years','depY','grantY','loanYears'].includes(k)?1:0;
@@ -159,16 +188,163 @@ function problems(a,hybrid,step=null){
  if(+a.grant>0&&(a.grantY>a.years*1))add(1,'补贴到账年超过运营期','grantY');
  if(+a.loanPct>0&&+a.loanYears>+a.years)add(1,'贷款期限超过运营期','loanYears');
  if(hybrid&&+a.repair>0&&(+a.repairY<1||+a.repairY>+a.years))add(2,'请指定运营期内的检修年份','repairY');
- if(hybrid&&((+a.pv<=0)||(+a.storage<=0)||(+a.pcs<=0)))add(2,'光储充方案需要有效的光伏及储能配置','pv');
- if(!a.annual.slice(0,+a.years).every(r=>value(r.ramp)&&+r.ramp>=0&&+r.ramp<=100&&value(r.basic)&&+r.basic>=0))add(1,'核对逐年达产率和基本电费','annual');
+ if(hybrid)for(const k of ['pv','storage','pcs'])if(value(a[k])&&+a[k]===0)add(0,fields[k][0]+'须大于零',k);
+ const plan=a.annual.slice(0,+a.years);
+ if(!plan.every(r=>value(r.basic)&&+r.basic>=0))add(2,'核对逐年基本电费','annual-basic');
+ if(a.volumeBasis!=='actual'&&!plan.every(r=>value(r.ramp)&&+r.ramp>=0&&+r.ramp<=100))add(3,'核对逐年达产率','annual-ramp');
  let maxPhase=0,totalLoad=0,totalSun=0,invalid=false;
  for(const h of a.hours){
   if(!value(h.load)||+h.load<0||!['valley','flat','peak'].includes(h.band)||(h.custom!==undefined&&h.custom!==''&&(typeof parseDecimal(h.custom)!=='number'||+h.custom<0)))invalid=true;totalLoad+=+h.load;
   if(hybrid){if(!value(h.sun)||+h.sun<0||!Number.isInteger(+h.phase)||+h.phase<0||+h.phase>4||(+h.phase&&+h.phase<maxPhase))invalid=true;
    maxPhase=Math.max(maxPhase,+h.phase);totalSun+=+h.sun;}
  }
- if(invalid||totalLoad<=0||(hybrid&&totalSun<=0))add(2,'检查24小时占比、电价和储能窗口顺序','hours');
+ if(invalid||totalLoad<=0||(hybrid&&totalSun<=0))add(0,'检查24小时占比、电价和储能窗口顺序','hours');
  return errors;
+}
+
+// The audit reads the active project's inputs and the intermediate values produced by the model.
+function numberText(value){
+ return Number(value).toLocaleString('zh-CN',{maximumFractionDigits:6});
+}
+const terms=(xs,op=' ＋ ')=>xs.map(numberText).join(op);
+const amount=v=>numberText(v)+' 万元';
+function workings(entries){
+ return '<dl class="workings">'+entries.map(([label,formula,expression,result])=>
+  '<div><dt>'+label+'</dt><dd>'+formula+'</dd><dd class="math">'+expression+' ＝ <strong>'+result+'</strong></dd></div>').join('')+'</dl>';
+}
+function investmentAudit(a,hybrid,r){
+ const first=r.rows[0],baseKeys=groupKeys[a.capMode==='total'?'capTotal':'capItems'],base=sum(baseKeys.map(k=>+a[k]));
+ const entries=[['充电工程投资',baseKeys.map(k=>fields[k][0]).join(' ＋ '),terms(baseKeys.map(k=>a[k])),amount(base)]];
+ if(hybrid)entries.push(
+  ['光伏建设投资','装机容量（kWp）× 1,000 × 每瓦报价 ÷ 10,000',numberText(a.pv)+' × 1,000 × '+numberText(a.pvUnit)+' ÷ 10,000',amount(first.solarCap)],
+  ['储能建设投资','柜组容量（kWh）× 每度容量报价 ÷ 10,000',terms([a.storage,a.stUnit],' × ')+' ÷ 10,000',amount(first.storageCap)]);
+ entries.push(['建设投资合计',hybrid?'充电工程 ＋ 光伏工程 ＋ 储能工程':'充电工程',terms(hybrid?[base,first.solarCap,first.storageCap]:[base]),amount(r.capital)],
+ ['期初投入','建设投资 ＋ 开业周转金',terms([r.capital,a.wc]),amount(r.invest)]);
+ if(r.loan)entries.push(['期初贷款','建设投资 × 贷款比例',numberText(r.capital)+' × '+numberText(a.loanPct)+'%',amount(r.loan)],
+ ['期初自筹资金','期初投入 − 贷款',terms([r.invest,r.loan],' − '),amount(-r.eq[0])]);
+ return workings(entries);
+}
+function annualAudit(a,hybrid,r,year){
+ const b=r.rows[year-1],plan=a.annual[year-1],trace=annual(a,hybrid,year,true).trace,n=numberText,m=amount;
+ const days=+a.days,rows=trace.rows,daily=get=>sum(rows.map(get));
+ const demand={
+  fleet:['出勤车数 × 单车电池容量 × 每日充电次数 × 每次补入比例 × 本站份额',terms([a.cars,a.battery,a.stops],' × ')+' × '+n(a.topup)+'% × '+n(a.share)+'%'],
+  orders:['日均订单 × 每单平均充电量',terms([a.orders,a.ticket],' × ')],
+  meter:['输入的日均枪口电量',n(a.soldDay)],
+  hours:['充电设备总功率 × 每日等效满负荷小时',terms([a.charger,a.fullHours],' × ')]
+ }[a.method];
+ const dailyBilled=daily(t=>t.sold*(a.bill==='pass'?t.price:+a.retail));
+ const dailyBaseBill=daily(t=>t.ac*t.price),period=n(days)+' ÷ 10,000';
+ const qty=[
+ ['输入口径下的日均需求',demand[0],demand[1],n(trace.day)+' 度/日'],
+ ['当年需求电量','日均需求 × 本年适用比例 × 营业天数 ÷ 10,000',n(trace.day)+' × '+n(trace.ramp)+'% × '+period,n(b.requested)+' 万度'],
+ ['实际可售电量','逐时取需求、设备额定交付量、实际可供电量扣损后三者的最小值，再将 24 小时售电合计折算全年。',n(daily(t=>t.sold))+' × '+period,n(b.q)+' 万度']
+ ];
+ const income=[
+ ['实收充电服务费','实际售电量（万度）× 服务费（元/度）',terms([b.q,a.fee],' × '),m(b.service)],
+ ['客户结算电费',a.bill==='pass'?'逐时售电量 × 对应购电价，合计后折算全年':'逐时售电量 × 合同固定电价 '+n(a.retail)+' 元/度，合计后折算全年',n(dailyBilled)+' × '+period,m(b.electric)],
+ ['运营补贴',!+a.supportYears||year<=+a.supportYears?'实际售电量 × 有效补贴单价':'本年已超过补贴有效期，适用单价为 0',terms([b.q,(!+a.supportYears||year<=+a.supportYears)?a.kwhGrant:0],' × '),m(b.opGrant)]];
+ const costKeys=groupKeys[a.costMode==='total'?'opTotal':'opItems'];
+ const costs=[
+ ['按全量网购计算的电费','各小时枪口售电量 ÷（1 − 电损率）× 当小时电价，合计后折算全年',n(dailyBaseBill)+' × '+period,m(b.gridBill)],
+ ['平台抽成','服务费收入 × 平台费率',n(b.service)+' × '+n(a.platform)+'%',m(b.platform)],
+ ['年度固定支出',costKeys.map(k=>fields[k][0]).concat('场租','本年基本电费').join(' ＋ '),terms([...costKeys.map(k=>a[k]),a.rent,plan.basic]),m(b.fixed)]
+ ];
+ let energy='';
+ if(hybrid){
+  const solar=[
+   ['当年光伏发电量','装机 kWp × 首年等效小时 ×（1 − 年衰减率）^(运营年 − 1) ÷ 10,000',terms([a.pv,a.sunH],' × ')+' × (1 − '+n(a.pvFade)+'%)^'+(year-1)+' ÷ 10,000',n(b.pvAnnual)+' 万度'],
+   ['光伏直接供车','每小时取发电量与充电侧用电量的较小值，按营业天数汇总',n(daily(t=>t.pvUse))+' × '+period,n(b.pvUsed)+' 万度'],
+   ['余电上网量','全年发电 − 直接供车 − 充入储能的光伏电量',terms([b.pvAnnual,b.pvUsed,b.pvToBattery],' − '),n(b.surplus)+' 万度'],
+   ['余电卖电收入','余电上网量 × 卖电单价',terms([b.surplus,a.feed],' × '),m(b.solarExport)],
+   ['光伏直接供车节费','逐小时自用光伏电量 × 当时购电价，合计后折算全年',n(daily(t=>t.pvUse*t.price))+' × '+period,m(b.pvSaved)],
+   ['储能净节费','典型日（放电少买的电费 − 电网给储能充电的费用）× 营业天数 ÷ 10,000','('+terms([trace.avoidedDaily,trace.chargeCostDaily],' − ')+') × '+period,m(b.storageGross)],
+   ['归场站光储收益','（光伏直接供车节费 ＋ 储能净节费）× 场站分成 ＋ 余电卖电收入','('+terms([b.pvSaved,b.storageGross])+') × '+n(a.rights)+'% ＋ '+n(b.solarExport),m(b.energyGain)]
+  ];
+  costs.push(['光储运维与大修','光伏建设投资 × 光伏运维费率 ＋ 储能建设投资 × 储能运维费率 ＋ 本年大修',n(b.solarCap)+' × '+n(a.pvOp)+'% ＋ '+n(b.storageCap)+' × '+n(a.stOp)+'% ＋ '+n(b.repair),m(b.pvOp+b.stOp+b.repair)]);
+  const band=trace.cycles.map(c=>['第 '+c.round+' 轮',...['limit','fromSolar','fromGrid','out','buy','sell'].map(k=>n(c[k]))]);
+  energy=fold('光伏与储能的发电、分账和节费',workings(solar)+para('典型运营日按设定窗口调度。'+(a.supplyMode==='joint'?'联供优先保障能够额外交付的订单电量，即使平价仍可为保供充放。剩余容量才按价差调度。':'本方案仅用储能替代购电。')+'一轮充入上限取电池可用容量与可放电负荷折回充入量的较小值。以节费为目的的光伏充储须满足分成后的放电价值高于余电卖价；电网充储须满足计入效率后的放电价值高于充电价。窗口价格按可充、可放电量加权。')+
+  (band.length?table(['窗口','充入上限（度）','光伏充入（度）','电网充入（度）','放出（度）','网充均价（元/度）','放电时购电均价（元/度）'],band):para('典型日内没有可向负荷放电的窗口，本年储能放电量为 0。')));
+ }
+ const taxableGrant=a.grantTax==='yes'?b.grant:0;
+ const cfs=[
+ ['税前经营贡献','服务费 ＋ 客户电费 ＋ 运营补贴'+(hybrid?' ＋ 归场站光储收益':'')+' − 全量网购基准电费 − 平台抽成 − 固定支出'+(hybrid?' − 光储运维及大修':''),terms([b.service,b.electric,b.opGrant,...(hybrid?[b.energyGain]:[])])+' − '+terms([b.gridBill,b.platform,b.fixed,...(hybrid?[b.pvOp+b.stOp+b.repair]:[])],' − '),m(b.op)],
+ ['当年折旧',year<=+a.depY?'建设投资 ÷ 折旧年限':'折旧年限已结束',year<=+a.depY?terms([r.capital,a.depY],' ÷ '):'0',m(b.dep)],
+ ['一次性建设补贴','仅在约定到账年份计入',year===+a.grantY?n(a.grant):'0',m(b.grant)],
+ ['全投资口径所得税','取 0 与（经营贡献 − 折旧 ＋ 应税建设补贴）中较大者 × 税率','max(0, '+n(b.op)+' − '+n(b.dep)+' ＋ '+n(taxableGrant)+') × '+n(a.tax)+'%',m(b.tax)],
+ ['期末回收',year===+a.years?'收回周转金 ＋ 充电资产净处置款'+(hybrid?' ＋ 光储资产净处置款':''):'尚未到期，本年回收为 0',year===+a.years?terms([a.wc,a.salvage,...(hybrid?[a.hybridSalvage]:[])]):'0',m(b.terminal)],
+ ['项目净现金流','税前经营贡献 ＋ 建设补贴 − 全投资口径所得税 ＋ 期末回收',terms([b.op,b.grant])+' − '+n(b.tax)+' ＋ '+n(b.terminal),m(b.flow)],
+ ['累计项目净现金流','上年末累计余额（首年取负的期初投入）＋ 本年项目净现金流',terms([year===1?-r.invest:r.rows[year-2].cum,b.flow]),m(b.cum)]
+ ];
+ if(r.loan){
+  cfs.push(['贷款利息','年初贷款余额 × 年利率',n(b.openingBalance)+' × '+n(a.interest)+'%',m(b.interest)],
+  ['偿还本金',year<=a.loanYears?'期初贷款 ÷ 贷款期限，上限为年初余额':'贷款期已结束',year<=a.loanYears?'min('+n(b.openingBalance)+', '+terms([r.loan,a.loanYears],' ÷ ')+')':'0',m(b.principal)],
+  ['扣息后所得税','取 0 与（经营贡献 − 折旧 ＋ 应税建设补贴 − 利息）中较大者 × 税率','max(0, '+n(b.op)+' − '+n(b.dep)+' ＋ '+n(taxableGrant)+' − '+n(b.interest)+') × '+n(a.tax)+'%',m(b.equityTax)],
+  ['资本金净现金流','经营贡献 ＋ 建设补贴 ＋ 期末回收 − 扣息后所得税 − 利息 − 还本',terms([b.op,b.grant,b.terminal])+' − '+terms([b.equityTax,b.interest,b.principal],' − '),m(b.eqFlow)]);
+ }
+ cfs.push(['当年净利润','经营贡献 ＋ 建设补贴 − 折旧 − 利息 − 扣息后所得税',terms([b.op,b.grant])+' − '+terms([b.dep,b.interest,b.equityTax],' − '),m(b.profit)]);
+ const unitBreak=workings([
+ ['每度充电贡献','（服务费 ＋ 客户电费 − 全量网购基准电费 − 平台费）÷ 实际售电量','('+terms([b.service,b.electric])+' − '+terms([b.gridBill,b.platform],' − ')+') ÷ '+n(b.q),b.rate===null?'无法计算':n(b.rate)+' 元/度'],
+ ['充电业务保本售电量','年度固定支出 ÷ 每度充电贡献',n(b.fixed)+' ÷ '+(b.rate===null?'—':n(b.rate)),b.breakEven===null?'无可用保本量':n(b.breakEven)+' 万度'],
+ ...(+a.kwhGrant>0?[['计入当年运营补贴的保本量','固定支出 ÷（每度充电贡献 ＋ 当年有效补贴单价）',n(b.fixed)+' ÷ ('+(b.rate===null?'—':n(b.rate))+' ＋ '+n((!+a.supportYears||year<=+a.supportYears)?a.kwhGrant:0)+')',b.subsidizedBreakEven===null?'无可用保本量':n(b.subsidizedBreakEven)+' 万度']]:[])]);
+ const heads=['时段','充电需求（度）','枪口售电（度）','含损用电（度）','网购价（元/度）',...(hybrid?['光伏发电（度）','光伏直供（度）','光伏充储（度）','电网充储（度）','储能放出（度）','实购电（度）']:[])];
+ const hourly=table(heads,rows.map((t,i)=>[String(i).padStart(2,'0')+':00',...[t.want,t.sold,t.ac,t.price,...(hybrid?[t.pvUse+t.excess,t.pvUse,t.solarIn,t.gridIn,t.batteryOut,Math.max(0,t.ac-t.pvUse-t.batteryOut+t.gridIn)]:[])].map(n)]));
+ return fold('可售电量与典型日 24 小时明细',workings(qty)+para('每行代表一小时。充电设备最大交付功率 '+n(a.charger)+' kW，电网可用功率 '+n(a.grid)+' kW，供电至枪口损耗 '+n(a.loss)+'%。'+(hybrid&&a.supplyMode==='joint'?'联供时该小时可供电量包含直接供车的光伏和实际可用的储能放电。':'按电网接入功率封顶。')+'营业日未交付的需求不自动转移到其他时段。')+hourly)+
+ fold('运营收入与购电、运维成本',workings(income)+workings(costs))+
+ energy+fold('当年利润与现金流',workings(cfs))+fold('充电业务的保本售电量',unitBreak+para('保本量以充电业务覆盖年度固定支出为目标，光储节费单独核算。'));
+}
+function lifetimeAudit(a,r){
+ const n=numberText,d=+a.disc/100,discounted=r.cf.map((c,i)=>c/(1+d)**i),rec=r.rows.map(b=>b.recurring);
+ function recovery(stream,regular,pay){
+  if(pay===null)return r.invest>0?'经营期内累计现金流未转正。':'无正的期初投入。';
+  const y=Math.ceil(pay),before=sum(stream.slice(0,y));
+  if(y<1)return '期初即收回。';
+  return regular[y-1]>0 && before+regular[y-1]>=0?
+   '第 '+y+' 年收回。'+(y-1)+' ＋ '+n(-before)+' ÷ '+n(regular[y-1])+' ＝ '+n(pay)+' 年。':
+   '第 '+y+' 年末计入当年一次性收支后收回，回本期 '+n(pay)+' 年。';
+ }
+ const chart=table(['期间','项目净现金流','折现后项目净现金流',...(r.loan?['资本金净现金流']:[])],r.cf.map((c,i)=>[i?'第 '+i+' 年':'建设期',n(c),n(discounted[i]),...(r.loan?[n(r.eq[i])]:[])]));
+ return workings([['税后净现值（NPV）','每年项目净现金流 ÷（1 ＋ 折现率）的年次方，加上建设期现金流。折现率 '+n(a.disc)+'%。','各期折现现金流合计（见下表）',amount(r.npv)],
+ ['项目内部收益率（IRR）','使建设期及所有运营年项目净现金流折现之和等于 0 的折现率。','对下表的项目净现金流求解',r.irr===null?'无单一可报值':n(r.irr*100)+'%'],
+ ...(r.loan?[['资本金内部收益率','对自筹资金投入及扣除偿债后的资本金现金流求解。','使资本金净现值为 0 的折现率',r.equityIrr===null?'无单一可报值':n(r.equityIrr*100)+'%']]:[])])+chart+
+ para('静态回本按各年累计现金流首次回正计算。日常经营款按年内均匀回收，建设补贴、大修和期末处置等一次性项目在年末入账。'+recovery(r.cf,rec,r.pay))+
+ para('折现回本先将现金流和日常回款折现，再用同一规则求首次回正的时间。'+recovery(discounted,rec.map((v,i)=>v/(1+d)**(i+1)),r.dPay));
+}
+let auditYear=1;
+function calculationPanel(a,hybrid,r){
+ auditYear=Math.min(Math.max(1,auditYear),r.rows.length);
+ const options=r.rows.map((_,i)=>'<option value="'+(i+1)+'" '+(i+1===auditYear?'selected':'')+'>第 '+(i+1)+' 年</option>').join('');
+ return '<section id="calculations" class="audit"><h3>计算公式与过程</h3>'+para(typeName(hybrid)+' · 点击条目可查看公式、代入的项目数值和结果。金额单位为万元，内部计算使用完整精度。')+
+ '<div class="preset noprint"><button class="primary" data-act="report">下载本方案完整计算书</button></div>'+
+ fold('建设期投入的计算',investmentAudit(a,hybrid,r))+
+ '<label class="year-pick">查看运营年份 <select id="audit-year">'+options+'</select></label>'+
+ '<div id="annual-work">'+annualAudit(a,hybrid,r,auditYear)+'</div>'+
+ fold('全周期净现值、内部收益率与回本期',lifetimeAudit(a,r))+'</section>';
+}
+function reportInputs(a,hybrid){
+ const options=['method','volumeBasis','bill','capMode','costMode','grantTax',...(hybrid?['metering','supplyMode']:[])];
+ const labels={volumeBasis:'需求及达产口径',supplyMode:'供车功率约束',method:'需求推算方式',bill:'对客电费结算',capMode:'充电工程报价',costMode:'运营预算',grantTax:'建设补贴计税',metering:'储能充电方式'};
+ const choices=options.map(k=>[labels[k],esc(selectOptions[k].find(([v])=>v===a[k])[1])]);
+ const sections=names.slice(0,resultStep).map((name,i)=>fold(name,table(['输入项','填写值','单位'],keysFor(a,i,hybrid).map(k=>[fields[k][0],numberText(a[k]),fields[k][1]])))).join('');
+ const hourInputs=table(['时段','负荷权重',...(hybrid?['发电权重']:[]),'电价档','指定电价（元/度）',...(hybrid?['充放窗口']:[])],a.hours.map((v,i)=>[i+'时',numberText(v.load),...(hybrid?[numberText(v.sun)]:[]),{valley:'谷',flat:'平',peak:'峰'}[v.band],v.custom===''||v.custom==null?'按档':numberText(v.custom),...(hybrid?[['空闲','充①','放①','充②','放②'][+v.phase]]:[])]));
+ return table(['项目选项','设置'],choices)+sections+fold('各年与各小时输入',table(['运营年','实际采用的需求比例（%）','基本电费（万元）'],a.annual.slice(0,+a.years).map((v,i)=>[i+1,numberText(a.volumeBasis==='actual'?100:v.ramp),numberText(v.basic)]))+hourInputs);
+}
+function reportDocument(a,hybrid,r){
+ const project=esc(a.title),kind=typeName(hybrid),l=r.rows.length;
+ const sections=r.rows.map((b,i)=>'<section><h3>第 '+(i+1)+' 年</h3><p>售电 '+numberText(b.q)+' 万度　净利润 '+amount(b.profit)+'　项目净现金流 '+amount(b.flow)+'</p>'+annualAudit(a,hybrid,r,i+1)+'</section>').join('');
+ const css='body{max-width:920px;margin:auto;padding:22px;color:#1c3431;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}h1,h2,h3{line-height:1.3}h2{margin-top:2.1em;border-bottom:2px solid #267250;padding-bottom:.35em}section{margin:1.6em 0}summary{color:#185d46;cursor:pointer;font-weight:650;padding:.45em 0}details{border-top:1px solid #d4dfd7}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88em}td,th{padding:5px;text-align:left;border-bottom:1px solid #ddd;white-space:nowrap}dt{font-weight:700}dd{margin:0;color:#405a50;overflow-wrap:anywhere}.workings>div{padding:.5em 0}.math{color:#204c39}button{font:inherit;padding:.4em .7em}button,summary{cursor:pointer}@media print{button{display:none}.scroll{overflow:visible}table{font-size:8pt}td,th{white-space:normal}h2,h3,dt,summary{break-after:avoid}.workings>div,tr{break-inside:avoid}}';
+ const script='<scr'+'ipt>let opened=[];addEventListener("beforeprint",()=>{opened=[...document.querySelectorAll("details:not([open])")];opened.forEach(d=>d.open=true)});addEventListener("afterprint",()=>opened.forEach(d=>d.open=false));document.querySelector("button").onclick=()=>print();</scr'+'ipt>';
+ return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+project+' · '+kind+'计算书</title><style>'+css+'</style><main><h1>'+kind+'投资收益计算书</h1><p>'+project+' · '+(a.demo?'含演示数据 · ':'')+l+' 年期 · 金额单位为万元</p><button>打印或保存为 PDF</button>'+
+ '<h2>测算摘要</h2>'+table(['建设投资','首年项目净现金流','税后净现值','静态回本'],[[amount(r.capital),amount(r.rows[0].flow),amount(r.npv),yrs(r,r.pay)]])+
+ '<h2>本次测算的输入</h2>'+reportInputs(a,hybrid)+'<h2>期初建设投资</h2>'+investmentAudit(a,hybrid,r)+
+ '<h2>逐年计算过程</h2>'+sections+'<h2>全周期投资回报</h2>'+lifetimeAudit(a,r)+'<h2>测算口径</h2>'+scopeNotes()+
+ para('金额和电量最多显示六位小数，展示值相加可能存在尾差。')+'</main>'+script+'</html>';
+}
+function downloadReport(){
+ const hybrid=a.mode==='hybrid';
+ if(problems(a,hybrid).length)return;
+ const r=calculate(a,hybrid),project=a.title.replace(/[\\/:*?"<>|]/g,'_');
+ download(reportDocument(a,hybrid,r),'text/html;charset=utf-8',project+'_'+typeName(hybrid)+'_投资收益计算书.html');
 }
 
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -179,8 +355,8 @@ const storeKey='station-return-tool-v1';
 let a=fresh(),step=0,shownErrors=false,storeOK=true,toastId;
 function hydrate(x){
  if(x?.v!==1||!x.project)throw Error('请选择用本工具保存的项目文件。');
- const b={metering:'grid',supportYears:0,...x.project},d=fresh(false);
- if(!['pure','hybrid'].includes(b.mode)||!['orders','fleet','meter'].includes(b.method)||!Array.isArray(b.hours)||b.hours.length!==24||!Array.isArray(b.annual)||b.annual.length!==30)throw Error('项目文件的结构不完整。');
+ const b={metering:'grid',supportYears:0,fullHours:'',volumeBasis:'stable',supplyMode:'limited',...x.project},d=fresh(false);
+ if(!['pure','hybrid'].includes(b.mode)||!['orders','fleet','meter','hours'].includes(b.method)||!Array.isArray(b.hours)||b.hours.length!==24||!Array.isArray(b.annual)||b.annual.length!==30)throw Error('项目文件的结构不完整。');
  for(const [k,opts] of Object.entries(selectOptions))if(!opts.some(o=>o[0]===b[k]))throw Error('项目内的选项无法识别。');
  for(const k of Object.keys(fields))if(b[k]!==''&&!value(b[k]))throw Error('项目参数无效。');
  for(const [i,h] of b.hours.entries()){if(!h||typeof h!=='object')throw Error('时段资料不完整。');d.hours[i]={load:h.load,sun:h.sun,band:h.band,phase:h.phase,custom:h.custom??''};}
@@ -201,22 +377,50 @@ const group=(title,content)=>'<section class="group"><h3>'+title+'</h3>'+content
 const fold=(title,content,id='')=>'<details '+(id?'id="d-'+id+'"':'')+'><summary>'+title+'</summary>'+content+'</details>';
 const para=t=>'<p class="desc">'+t+'</p>';
 const title=(t,sub)=>'<h2>'+t+'</h2><p class="sub">'+sub+'</p>';
-function demandForm(){return title('每天有多少车来充电？','选你最容易取得的数据。工具会推算全年销量，并检查设备和接入功率能否交付。')+
- select('method')+group('日均需求',fieldsBox(groupKeys[a.method]))+
- group('经营条件',fieldsBox(groupKeys.base))+
- fold('电损、平台费和电费结算',fieldsBox(groupKeys.quality)+select('bill')+(a.bill==='fixed'?fieldsBox(['retail']):''),'terms');}
-function annualTable(){return para('逐年填写需求兑现比例和基本电费。基本电费为全年金额。')+
- '<label>把同一笔基本电费应用到各年 <span class="unit"><input id="basic-all" '+numericEditor+'  placeholder="万元/年"><button data-act="basic">应用到各年</button></span></label>'+
- '<div class="scroll"><table><thead><tr><th>运营年</th><th>达产率（%）</th><th>基本电费（万元）</th></tr></thead><tbody>'+
- a.annual.slice(0,Math.min(30,+a.years||10)).map((p,i)=>'<tr><td>第 '+(i+1)+' 年</td>'+['ramp','basic'].map(k=>'<td><input aria-label="第'+(i+1)+'年'+(k==='basic'?'基本电费':'达产率')+'" '+numericEditor+' data-year="'+i+'" data-col="'+k+'" value="'+esc(p[k])+'"></td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
-function costsForm(){return title('建站要投多少，每年要花多少？','已有工程总报价或运营预算可以直接填总额。选择分项录入时，工具会自动加总。')+
- group('建设投资',select('capMode')+fieldsBox(groupKeys[a.capMode==='total'?'capTotal':'capItems']))+
- group('每年运营成本',select('costMode')+fieldsBox(groupKeys[a.costMode==='total'?'opTotal':'opItems']))+
- group('场地与周转',fieldsBox(groupKeys.place))+
- fold('运营期限、折旧与税率',fieldsBox(groupKeys.funds),'finance')+
- fold('投产爬坡与各年基本电费',annualTable(),'annual')+
- fold('补贴与期末处置',fieldsBox(groupKeys.support)+para('一次性建设补贴的所得税处理')+select('grantTax'),'support')+
- fold('贷款与资本金回报',fieldsBox(groupKeys.credit)+para('等额本金，年末还本付息。贷款比例为零时按全额自筹。'),'loan');}
+const names=['设备配置','建设投资','运营成本','运营收入','收益结果'];
+const resultStep=names.length-1;
+
+function equipmentForm(hybrid){
+ return title(hybrid?'光伏、储能与充电设备':'充电设备与并网接入','按设备清单填额定规格，再按供电批复填接入功率。')+
+ group('充电设备与电网接入',fieldsBox(groupKeys.charging))+
+ (hybrid?group('光伏设备',fieldsBox(groupKeys.solar)+'<p class="notice" id="pv-note"></p>')+
+ group('储能设备',para('例如 2 台 100 kW / 215 kWh 储能柜，总容量填 430 kWh，总功率填 200 kW。')+fieldsBox(groupKeys.storage)+'<p class="notice" id="storage-note"></p>')+
+ group('接入功率不够时，光储能否与电网同时给车供电？',select('supplyMode')+para('按本站接线、并网批复和控制策略选择。联供时先由电网和当时光伏供车，再在放电窗口用已充入的电池补缺。仅替代购电时，沿用原接入功率上限。'))+
+ group('光伏余电能否给储能充电？',select('metering')+para('按实际接线和结算合同选择。存入电池的光伏电会从可上网电量中扣除。'))+
+ fold('光伏与储能逐年衰减',fieldsBox(['pvFade','storeFade']),'fade'):'')+
+ fold('24 小时负荷、电价时段与运行安排',hoursTable(hybrid),'hours');
+}
+function investmentForm(hybrid){
+ return title('建站时需要投入多少钱？','一次性工程报价按万元填写。开业周转金单列，一并计入期初投入。')+
+ group('充电工程投资',select('capMode')+fieldsBox(groupKeys[a.capMode==='total'?'capTotal':'capItems']))+
+ (hybrid?group('光伏与储能建设投资',para('容量沿用「设备配置」，这里只填各自的建设单价。两个报价的施工范围如有重叠，请扣除重复部分。')+fieldsBox(['pvUnit','stUnit'])):'')+
+ group('期初资金与经营期限',fieldsBox(['wc','years'])+'<p class="notice" id="invest-note"></p>')+
+ fold('贷款与自筹资金',fieldsBox(['loanPct','interest','loanYears'])+para('贷款比例填 0 表示全额自筹。贷款采用等额本金，按年初余额计息。'),'loan')+
+ fold('建设补贴与期末回收',fieldsBox(['grant','grantY','salvage',...(hybrid?['hybridSalvage']:[])])+para('一次性建设补贴的所得税处理')+select('grantTax'),'support')+
+ fold('折旧年限与折现率',fieldsBox(['depY','disc']),'finance');
+}
+function annualPlan(col){
+ const basic=col==='basic',label=basic?'全年基本电费（万元）':'需求达产率（%）';
+ return para(basic?'按供电合同逐年填写容量或需量基本电费。有免收期的年份填 0。':'填当年需求相对稳定运营年份能达到的比例。例如首年只有预计需求的八成，填 80。')+
+ (basic?'<label>各年采用同一金额 <span class="unit"><input id="basic-all" '+numericEditor+' placeholder="万元/年"><button data-act="basic">应用到各年</button></span></label>':'')+
+ table(['运营年',label],a.annual.slice(0,Math.max(0,Math.min(30,+a.years||10))).map((p,i)=>['第 '+(i+1)+' 年','<input aria-label="第'+(i+1)+'年'+label+'" '+numericEditor+' data-year="'+i+'" data-col="'+col+'" value="'+esc(p[col])+'">']));
+}
+function costsForm(hybrid){
+ return title('每年运营要付哪些费用？','按年度预算填写日常支出。购电支出会根据实际交付电量、电损和分时电价计算。')+
+ group('从电网购电',fieldsBox(groupKeys.rate)+para('时段划分与逐小时单价可在「设备配置」调整。'))+
+ group('日常运营与场租',select('costMode')+fieldsBox(groupKeys[a.costMode==='total'?'opTotal':'opItems'])+fieldsBox(['rent','platform']))+
+ (hybrid?fold('光伏与储能运维、大修',fieldsBox(['pvOp','stOp','repairY','repair']),'maintenance'):'')+
+ fold('各年基本电费',annualPlan('basic'),'annual-basic')+
+ fold('所得税',fieldsBox(['tax']),'tax');
+}
+function revenueForm(hybrid){
+ return title('运营期间能取得哪些收入？','先估算客户会充多少电，再填写服务费和电费结算方式。工具会用设备能力校验实际可售电量。')+
+ group('充电需求',select('method')+fieldsBox(groupKeys[a.method])+fieldsBox(['days'])+para('这组日均数据是否已经反映实际运营水平？')+select('volumeBasis')+'<p id="volume-note" class="notice"></p>')+
+ group('向充电客户收费',fieldsBox(['fee'])+para('客户电费如何结算？')+select('bill')+(a.bill==='fixed'?fieldsBox(['retail']):''))+
+ (hybrid?group('光伏卖电与光储节费分成',fieldsBox(['feed','rights'])+para('余电卖电计入收入，自用和储能节省的电费单列展示。')):'')+
+ (a.volumeBasis==='stable'?fold('各年需求达产率',annualPlan('ramp'),'annual-ramp'):'')+
+ fold('按售电量发放的运营补贴',fieldsBox(['kwhGrant','supportYears']),'grant-operating');
+}
 function hoursTable(hyb){const header=['时段','充电权重',...(hyb?['发电权重']:[]),'电价档','自定义元/度',...(hyb?['储能窗口']:[])];
  return para('每行代表一个小时。充电列填这一小时车用了多少度。'+(hyb?'发电列填这一小时光伏发了多少度。':'')+'也可按比例填，系统会自动折算。同一列统一口径。自定义电价留空时使用选中的峰、平或谷价。')+
  (hyb?para('参考电费账单的峰谷时段和运营方的调度计划。比如凌晨充、上午放，分别选“充①”“放①”；只有一轮时，其余时段留“空闲”。'): '')+
@@ -225,46 +429,60 @@ function hoursTable(hyb){const header=['时段','充电权重',...(hyb?['发电�
  const opt=(k,list)=>'<td><select aria-label="'+i+'时'+(k==='band'?'电价档':'储能窗口')+'" data-hour="'+i+'" data-col="'+k+'">'+list.map(([v,t])=>'<option value="'+v+'" '+(String(h[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></td>';
  return '<tr><td>'+String(i).padStart(2,'0')+':00</td>'+inp('load','充电权重')+(hyb?inp('sun','发电权重'):'')+opt('band',[['valley','谷'],['flat','平'],['peak','峰']])+inp('custom','自定义电价')+(hyb?opt('phase',[[0,'空闲'],[1,'充①'],[2,'放①'],[3,'充②'],[4,'放②']]):'')+'</tr>';}).join('')+'</tbody></table></div>';}
 function refreshEnergyNotes(){
+ const volume=$('#volume-note');
+ if(volume){
+  const active=groupKeys[a.method],need=[...active,'days',...(a.method==='hours'?['charger']:[])];
+  if(need.every(k=>value(a[k])&&+a[k]>=0)&&(a.volumeBasis==='actual'||value(a.annual[0].ramp))){
+   const row=annual(a,false,1,true),day=row.trace.day,ramp=row.trace.ramp;
+   volume.textContent='日均需求 '+numberText(day)+' 度 × 首年 '+numberText(ramp)+'% × '+numberText(a.days)+' 个营业日 ＝ 首年需求 '+numberText(day*ramp/100*a.days/10000)+' 万度。实际可售电量还受逐时供电能力限制。';
+  }else volume.textContent='填入日均数据和营业天数后，这里会显示首年需求的换算过程。';
+ }
+ const investment=$('#invest-note');
+ if(investment){
+  const h=a.mode==='hybrid',baseKeys=groupKeys[a.capMode==='total'?'capTotal':'capItems'];
+  const keys=[...baseKeys,'wc',...(h?['pv','pvUnit','storage','stUnit']:[])];
+  if(keys.every(k=>value(a[k])&&+a[k]>=0)){
+   const base=sum(baseKeys.map(k=>+a[k])),pv=h?a.pv*a.pvUnit/10:0,storage=h?a.storage*a.stUnit/10000:0;
+   investment.textContent='充电工程 '+fmt(base)+' 万元'+(h?' ＋ 光伏 '+fmt(pv)+' 万元 ＋ 储能 '+fmt(storage)+' 万元':'')+' ＋ 周转金 '+fmt(+a.wc)+' 万元 ＝ 期初投入 '+fmt(base+pv+storage+(+a.wc))+' 万元。';
+  }else investment.textContent='填齐设备容量、建设报价和周转金后，这里显示期初投入。';
+ }
  const pv=$('#pv-note'),battery=$('#storage-note');
  if(!pv||!battery)return;
  const ready=(...keys)=>keys.every(k=>value(a[k])&&a[k]>0&&a[k]<=fields[k][4]);
  pv.textContent=ready('pv','sunH')?'按当前填写，首年预计发电 '+fmt(a.pv*a.sunH,0)+' 度。':'装机容量 × 年等效利用小时＝首年预计发电量。';
- if(ready('pv','pvUnit'))pv.textContent+=' 光伏建设投资约 '+fmt(a.pv*a.pvUnit/10,2)+' 万元。';
  battery.textContent=ready('storage','dod','eff')?'按当前填写，一轮最多充入 '+fmt(a.storage*a.dod/100,2)+' 度，扣除损耗后最多放出 '+fmt(a.storage*a.dod*a.eff/10000,2)+' 度。实际用量还受时段、功率和来车情况限制。':'储能容量决定一次能存多少电，充放电功率决定每小时能充放多少。';
 }
-function energyForm(hyb){return title(hyb?'光储充方案怎么填？':'场站按什么价格购电？',hyb?'准备一张电费账单、光伏设计方案和储能报价单。先填设备配置与价格，运维和衰减可先用预设值试算。':'从供电账单取得峰、平、谷电价。执行单一电价时，三档填写同一价格。')+
- group('购电合同',fieldsBox(groupKeys.rate))+(hyb?
- group('光伏：能发多少电，建设花多少钱',fieldsBox(groupKeys.solar)+'<p class="notice" id="pv-note"></p>')+
- group('储能：能存多少电，充放有多快',para('看报价单上的 kW 和 kWh。例如 2 台“100 kW / 215 kWh”储能柜，合计容量填 430，充放电功率填 200。')+fieldsBox(groupKeys.store)+'<p class="notice" id="storage-note"></p>')+
- group('白天多发的光伏电能存进电池吗？',select('metering')+para('请电气设计方确认接线，再与运营方确认结算方式。允许余电充储时，存进电池的电量会从上网收入里扣除。'))+
- fold('卖电和分账：收益归谁',fieldsBox(['feed','rights']),'energy-rights')+
- fold('损耗、运维和期末回收：可先按预设试算',fieldsBox(groupKeys.energyEtc.filter(k=>!['feed','rights'].includes(k))),'energy'):'')+
- fold('24小时负荷与分时安排',hoursTable(hyb),'hours');}
 const table=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class="'+(i&&String(v).startsWith('-')?'neg':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const typeName=h=>h?'光储充站':'纯充电站';
 function errorsList(errors){return '<div class="errorbox"><b>需要补充或核对 '+errors.length+' 项</b><div class="review">'+errors.map(e=>'<div><button data-jump="'+e.s+'" data-key="'+e.k+'">'+esc(e.t)+' · 去填写</button></div>').join('')+'</div></div>';}
+function scopeNotes(){return para('售电量按典型运营日逐小时计算，同时受充电设备与接入功率限制。非营业日仅光伏余电计上网收益。光储按给定充放窗口估算，联供模式仅在场站允许并行供电时计入额外交付，储能在已设置的窗口优先补足需求，再按价差调度。未计减少需量电费或辅助服务的额外价值。')+
+ para('金额按剔除可抵扣增值税的口径填写，仅模拟企业所得税。折旧采用统一年限直线法，亏损未跨年抵扣。负债按等额本金年末偿付。建设期一次投入，周转资金期末收回。')+
+ para('项目净现金流按全投资口径计算，资本金现金流另计利息、还本与税盾。回本按累计现金流首次转正的时点估算，现金流多次变号时不展示单一内部收益率。');}
 function resultsForm(){
- const h=a.mode==='hybrid',errs=problems(a,h),head=title('收益测算结果',esc(a.title)+' · '+typeName(h)+' · '+esc(a.years)+' 年期，金额单位为万元。');
- if(errs.length)return head+errorsList(errs);
- const p=calculate(a,false),he=problems(a,true),b=he.length?null:calculate(a,true),r=h?b:p,f=r.rows[0];
- const compare=[
- ['建设投资',x=>fmt(x.capital)],['含周转金的初始投入',x=>fmt(x.invest)],['首年净利润'+(+a.loanPct?'（扣息后）':''),x=>fmt(x.rows[0].profit)],['首年项目净现金流',x=>fmt(x.rows[0].flow)],['税后净现值',x=>fmt(x.npv)],['税后内部收益率',x=>roundPct(x.irr)],['静态回本',x=>yrs(x,x.pay)],['折现回本',x=>yrs(x,x.dPay)],['期末累计净现金流',x=>fmt(x.total)],...(a.loanPct>0?[['初始贷款',x=>fmt(x.loan)],['资本金内部收益率',x=>roundPct(x.equityIrr)]]:[])];
- const ops=[['需求电量（万度）',fmt(f.requested)],['可交付售电量（万度）',fmt(f.q)],['功率限制未交付量（万度）',fmt(f.requested-f.q)],['客户结算电费',fmt(f.electric)],['实收服务费',fmt(f.service)],['纯充电购电支出（含电损）',fmt(f.gridBill)],['平台费用',fmt(f.platform)],['年度固定费用（含基本电费）',fmt(f.fixed)],['每度充电贡献（元）',fmt(f.rate,3)],['无运营补贴时的保本量（万度）',f.breakEven===null?'暂无法计算':fmt(f.breakEven)],...(a.kwhGrant>0?[['补贴有效期保本量（万度）',f.subsidizedBreakEven===null?'暂无法计算':fmt(f.subsidizedBreakEven)]]:[]),['运营补贴',fmt(f.opGrant)]];
- if(h)ops.push(['光伏发电／直接供车（万度）',fmt(f.pvAnnual)+' / '+fmt(f.pvUsed)],['光伏余电充入储能（万度）',fmt(f.pvToBattery)],['剩余光伏余电（万度）',fmt(f.surplus)],['余电结算收入',fmt(f.solarExport)],['光伏自用节费（分成前）',fmt(f.pvSaved)],['储能充入／放出（万度）',fmt(f.charged)+' / '+fmt(f.discharged)],['储能净节费（分成前）',fmt(f.storageGross)],['归场站的光储总收益（含余电）',fmt(f.energyGain)],['光伏／储能运维',fmt(f.pvOp)+' / '+fmt(f.stOp)],['储能专项检修',fmt(f.repair)]);
- ops.push(['折旧',fmt(f.dep)],['一次性建设补贴',fmt(f.grant)],['全投资口径所得税',fmt(f.tax)],...(a.loanPct>0?[['首年贷款利息',fmt(f.interest)],['扣息后所得税',fmt(f.equityTax)]]:[]));
- const important=new Set(['建设投资','首年项目净现金流','静态回本','税后净现值']);
- const comparison=metrics=>table(['指标','纯充电站','光储充站'],metrics.map(([k,g])=>[k,g(p),b?g(b):'待填光储参数']));
+ const h=a.mode==='hybrid',errors=problems(a,h),head=title('投资与收益测算结果',esc(a.title)+' · '+typeName(h)+' · '+esc(a.years)+' 年期。金额单位为万元。');
+ if(errors.length)return head+errorsList(errors);
+ const p=calculate(a,false),b=problems(a,true).length?null:calculate(a,true),r=h?b:p;
+ const compare=(rows)=>table(['指标','纯充电站','光储充站'],rows.map(([name,read])=>[name,read(p),b?read(b):'待补充光储参数']));
+ const money=k=>x=>fmt(x[k]),first=k=>x=>fmt(x.rows[0][k]);
+ const investments=[['工程建设投资',money('capital')],['开业周转金',()=>fmt(+a.wc)],['期初资金投入合计',money('invest')]];
+ if(r.loan)investments.push(['其中贷款',money('loan')],['其中自筹',x=>fmt(-x.eq[0])]);
+ const operating=[['向客户收取的服务费',first('service')],['向客户收取的电费',first('electric')],['光伏余电卖电收入',first('solarExport')],['运营补贴',first('opGrant')],['收入与运营补贴小计',x=>{const f=x.rows[0];return fmt(f.service+f.electric+f.solarExport+f.opGrant);}]];
+ const costs=[['全量网购电费（含电损）',first('gridBill')],['减：归场站的光储节费',x=>fmt(x.rows[0].energyGain-x.rows[0].solarExport)],['平台费用',first('platform')],['固定支出（含场租和基本电费）',first('fixed')],['光储运维与大修',x=>fmt(x.rows[0].pvOp+x.rows[0].stOp+x.rows[0].repair)],['扣除节费后的运营支出合计',x=>{const f=x.rows[0];return fmt(f.gridBill+f.platform+f.fixed+f.pvOp+f.stOp+f.repair-(f.energyGain-f.solarExport));}]];
+ const returns=[['首年税前经营贡献',first('op')],['首年净利润',first('profit')],['首年项目净现金流',first('flow')],['静态回本期',x=>yrs(x,x.pay)],['税后净现值',money('npv')],['税后内部收益率',x=>roundPct(x.irr)]];
  const detailed=[[0,'—','—','—','—','—','—',fmt(-r.invest),fmt(-r.invest),fmt(r.eq[0])],...r.rows.map((v,i)=>[i+1,fmt(v.q),fmt(v.op),fmt(v.dep),fmt(v.equityTax),fmt(v.profit),fmt(v.grant+v.terminal),fmt(v.flow),fmt(v.cum),fmt(v.eqFlow)])];
- return head+comparison(compare.filter(([name])=>important.has(name)))+
- (b?'<p class="notice">加建光储需追加 <b>'+fmt(b.capital-p.capital)+'</b> 万元；按当前参数，项目净现值'+(b.npv>=p.npv?'增加':'减少')+' <b>'+fmt(Math.abs(b.npv-p.npv))+'</b> 万元。</p>':'<p><button data-act="fillhybrid">补充光储数据并对比</button></p>')+
- fold('查看净利润、收益率和其他指标',comparison(compare.filter(([name])=>!important.has(name))))+
- fold('首年收入、成本和电量明细',table(['项目','测算值'],ops))+
- fold('每年赚多少，何时收回投入',table(['运营年','售电万度','税前经营贡献','折旧','所得税','净利润','补贴及期末回收¹','项目净流量','累计净流量','资本金净流量'],detailed)+para('¹ 此列仅含一次性补贴和期末回收，运营补贴已计入年度经营贡献。'))+
- fold('测算依据和适用范围',para('销量由订单、车辆或已知日电量乘以达产率和运营天数，再逐时受枪口与有效接入功率限制。电费收入与购电支出分别计算。')+
- para('典型运营日按小时重复。非营业日仅光伏余电计上网收益。光伏先供当时的充电负荷。共用计量时，储能可在设定窗口使用余电，扣除放弃的上网收入后再判断是否值得充电。储能放电以剩余负荷、设备功率和容量为限。未计光储增容、需量削减及电网辅助服务。')+
- para('新增项目的示例曲线、4%电损、初始80%和90%达产率及零值费用均须核实。价格与投资请剔除可抵扣增值税，仅模拟所得税。建设投资一次投入，费用按年末结算，营运资金期末回收；资产按统一年限直线折旧，不作跨年亏损抵扣。')+
- para('含贷款时，项目现金流按全投资税后口径计算，资本金现金流单独考虑等额还本、利息及税盾。多次变号时不展示单一IRR。日常经营现金流按年内均匀回款估算；建设补贴、专项检修和期末回款按年末发生，回本取累计现金流首次转正的时点。'))+
- '<div class="preset"><button data-act="csv">下载逐年结果</button><button data-act="print">打印结果</button></div>';
+ const f=r.rows[0],ops=[['需求电量（万度）',fmt(f.requested)],['可交付售电量（万度）',fmt(f.q)],['功率限制未交付量（万度）',fmt(f.requested-f.q)],['每度充电贡献（元/度）',fmt(f.rate,3)],['无运营补贴时的保本量（万度）',fmt(f.breakEven)],...(a.kwhGrant>0?[['补贴有效期保本量（万度）',fmt(f.subsidizedBreakEven)]]:[])];
+ return head+'<div class="preset noprint"><button class="primary" data-act="audit">查看计算公式与过程</button><button data-act="report">下载计算书</button></div>'+
+ group('建设期投入',compare(investments))+
+ group('首年能充多少电',compare([['客户需求（万度/年）',first('requested')],['枪口实际可交付（万度/年）',first('q')],['未交付需求（万度/年）',x=>fmt(Math.max(0,x.rows[0].requested-x.rows[0].q))]]))+
+ group('首年运营收支',compare(operating)+fold('查看运营成本与光储节费',compare(costs)))+
+ (a.method==='meter'&&a.volumeBasis==='actual'&&f.requested-f.q>0.000001?'<p class="notice">填入的历史日均量高于本次逐时可交付量。请核对实际营业天数、24 小时负荷分布及功率限制，再将预测值与电表记录比较。</p>':'')+
+ group('投资回报',compare(returns))+
+ (b?'<p class="notice">加建光储需追加 <b>'+fmt(b.capital-p.capital)+'</b> 万元。按当前参数，全周期项目净现值'+(b.npv>=p.npv?'增加':'减少')+' <b>'+fmt(Math.abs(b.npv-p.npv))+'</b> 万元。</p>':'<p><button data-act="fillhybrid">补充光储数据并对比</button></p>')+
+ fold('折现回本、期末净现金流与资本金回报',compare([['折现回本',x=>yrs(x,x.dPay)],['期末累计净现金流',money('total')],...(r.loan?[['资本金内部收益率',x=>roundPct(x.equityIrr)]]:[])]))+
+ fold('首年电量和充电业务保本量',table(['项目','测算值'],ops))+
+ fold('逐年利润与现金流',table(['运营年','售电万度','税前经营贡献','折旧','扣息后所得税','净利润','建设补贴及期末回收','项目净现金流','累计项目净现金流','资本金净现金流'],detailed))+
+ calculationPanel(a,h,r)+fold('测算依据和适用范围',scopeNotes())+
+ '<div class="preset noprint"><button data-act="csv">下载逐年结果 CSV</button><button data-act="print">打印结果</button></div>';
 }
 function plot(r){
  const el=$('#chart');if(!el)return;const w=el.clientWidth||300,h=150,ratio=window.devicePixelRatio||1;el.width=w*ratio;el.height=h*ratio;
@@ -282,15 +500,14 @@ function sidebar(){
  $('#side').innerHTML='<section class="readout"><h2>'+typeName(h)+' · 首年项目净现金流</h2>'+(r?'<div class="big">'+fmt(r.rows[0].flow,1)+'<small>万元</small></div><div class="mini"><div><span>静态回本</span><b>'+yrs(r,r.pay)+'</b></div><div><span>税后收益率 IRR</span><b>'+roundPct(r.irr)+'</b></div><div><span>首年售电</span><b>'+fmt(r.rows[0].q,1)+' 万度</b></div><div><span>税后净现值</span><b>'+fmt(r.npv,1)+' 万元</b></div></div>':'<p class="empty">还需填写 '+errors.length+' 项</p><div>填齐后显示投资回报。</div>')+'</section>'+
  (r?'<section class="card"><h3>累计项目现金流</h3><canvas id="chart" class="chart" aria-label="从初始投入到期末的累计现金流，单位万元"></canvas><p class="tiny">期初 '+fmt(-r.invest,1)+' 万元　期末 '+fmt(r.total,1)+' 万元</p></section>':'<section class="card">'+errorsList(errors)+'</section>')+
  '<section class="card compact"><h3>取数提示</h3><p>'+dataNote+'</p><p class="tiny">营业额含代收电费；判断能否回本请看税后现金流。</p></section>';
- if(r)plot(r);
+ if(r){plot(r);if(step!==resultStep)$('#side .readout').insertAdjacentHTML('beforeend','<button class="side-audit" data-act="audit">查看计算公式与过程</button>');}
 }
 function render(){
  const h=a.mode==='hybrid';$('.state').textContent=(a.demo?'示例测算':'项目测算')+' · '+a.years+' 年';document.querySelectorAll('[data-mode]').forEach(b=>{const yes=b.dataset.mode===a.mode;b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));});
- const names=['客流与服务费','投资与成本',h?'电价与光储':'购电价格','收益结果'];
  $('#nav').innerHTML=names.map((n,i)=>'<button data-step="'+i+'" class="'+(i===step?'on':'')+'" '+(i===step?'aria-current="step"':'')+'><i>'+String(i+1).padStart(2,'0')+'</i>'+n+'</button>').join('');
- const panels=[demandForm,costsForm,()=>energyForm(h),resultsForm];
- $('#form').innerHTML=panels[step]()+ (shownErrors&&step<3&&problems(a,h,step).length?errorsList(problems(a,h,step)):'')+
- '<div class="foot">'+(step?'<button data-act="back">上一步</button>':'')+(step<3?'<button class="primary" data-act="next">'+(step===2?'查看测算结果':'下一步 · '+names[step+1])+'</button>':'<button data-act="save">保存项目参数</button>')+'</div>';sidebar();refreshEnergyNotes();
+ const panels=[equipmentForm,investmentForm,costsForm,revenueForm,resultsForm];
+ $('#form').innerHTML=panels[step](h)+ (shownErrors&&step<resultStep&&problems(a,h,step).length?errorsList(problems(a,h,step)):'')+
+ '<div class="foot">'+(step?'<button data-act="back">上一步</button>':'')+(step<resultStep?'<button class="primary" data-act="next">'+(step===resultStep-1?'查看测算结果':'下一步 · '+names[step+1])+'</button>':'<button data-act="save">保存项目参数</button>')+'</div>';sidebar();refreshEnergyNotes();
  if(!storeOK)$('footer').textContent='当前浏览器无法自动保存，请使用「保存项目」下载备份。';
 }
 function go(i){step=i;shownErrors=false;render();$('#nav').scrollIntoView({block:'start',behavior:'smooth'});}
@@ -315,12 +532,14 @@ document.addEventListener('click',evt=>{
  switch(d.act){
  case 'new':projectAction(false);break;case 'demo':projectAction(true);break;
  case 'back':go(Math.max(step-1,0));break;
- case 'next':if(problems(a,a.mode==='hybrid',step).length){shownErrors=true;render();$('#form .errorbox').scrollIntoView({block:'center'});}else go(Math.min(step+1,3));break;
+ case 'next':if(problems(a,a.mode==='hybrid',step).length){shownErrors=true;render();$('#form .errorbox').scrollIntoView({block:'center'});}else go(Math.min(step+1,resultStep));break;
  case 'save':{const name=prompt('项目名称',a.title);if(name===null)return;a.title=name.trim().slice(0,80)||'我的项目';persist();download(JSON.stringify({v:1,project:a},null,2),'application/json','场站测算_'+a.title.replace(/[\\/:*?"<>|]/g,'_')+'.json');toast('已生成可再次打开的项目文件');break;}
  case 'open':$('#file').click();break;
+ case 'report':downloadReport();break;
+ case 'audit':{if(step!==resultStep)go(resultStep);const area=$('#calculations');if(area){area.querySelector('details').open=true;area.scrollIntoView({block:'start'});area.querySelector('summary').focus({preventScroll:true});}break;}
  case 'csv':exportCsv();break;case 'print':window.print();break;
- case 'fillhybrid':a.mode='hybrid';persist();go(2);break;
- case 'basic':{const v=parseDecimal($('#basic-all').value);if(typeof v!=='number'||v<0){toast('请填入非负的年度金额');break;}a.annual.forEach((p,i)=>{if(i<+a.years)p.basic=+v});persist();render();$('#d-annual').open=true;toast('已更新各年基本电费');break;}
+ case 'fillhybrid':a.mode='hybrid';persist();go(0);break;
+ case 'basic':{const v=parseDecimal($('#basic-all').value);if(typeof v!=='number'||v<0){toast('请填入非负的年度金额');break;}a.annual.forEach((p,i)=>{if(i<+a.years)p.basic=+v});persist();render();$('#d-annual-basic').open=true;toast('已更新各年基本电费');break;}
  }
 });
 function updateEntry(evt){
@@ -346,7 +565,14 @@ document.addEventListener('focusout',evt=>{
  if(n===null){el.setAttribute('aria-invalid','true');toast('请输入完整数字，例如 0.35。');return;}
  if(n!=='')el.value=String(n);
 });
-document.addEventListener('change',e=>{if(e.target.dataset.k==='years'){const open=[...document.querySelectorAll('details[open][id]')].map(d=>d.id);render();open.forEach(id=>{if(document.getElementById(id))document.getElementById(id).open=true;});}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='audit-year'){
+  auditYear=Number(e.target.value);const hybrid=a.mode==='hybrid',area=$('#annual-work');
+  const opened=[...area.children].map(d=>d.open);
+  area.innerHTML=annualAudit(a,hybrid,calculate(a,hybrid),auditYear);
+  [...area.children].forEach((d,i)=>d.open=opened[i]);return;
+ }
+});
 $('#file').addEventListener('change',async evt=>{const f=evt.target.files[0];if(!f)return;try{if(f.size>300000)throw Error('文件过大。');const next=hydrate(JSON.parse(await f.text()));if(!confirm('用这个项目替换当前草稿？'))return;a=next;persist();go(0);toast('项目已打开');}catch(e){toast('打开失败：'+e.message)}finally{evt.target.value='';}});
 if(location.protocol==='file:')$('#offline').href=location.href;
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(sidebar,130);});
