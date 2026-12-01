@@ -1,0 +1,318 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#133b34"><title>场站收益测算</title>
+<style>
+:root{--ink:#1c3431;--green:#186750;--deep:#153f36;--mint:#e4f4e7;--line:#d6e1d9;--muted:#546b61;--paper:#f3f6f1;--warn:#975729;color:var(--ink);font:16px/1.55 "PingFang SC","Microsoft YaHei",Inter,system-ui,sans-serif;background:var(--paper);font-variant-numeric:tabular-nums}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select,summary{cursor:pointer}button{border:1px solid var(--line);background:white;color:var(--ink);border-radius:8px;padding:.55rem .9rem;font-weight:600}button:hover,summary:hover{background:#edf5ed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #59a77a;outline-offset:2px}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#14543c}.shell{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,56px)}header{background:#fff;border-bottom:1px solid var(--line)}header .shell{display:flex;min-height:66px;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:.75rem;font-weight:750;letter-spacing:.03em}.mark{background:var(--deep);width:32px;height:32px;display:grid;place-items:center;border-radius:8px}.mark:before{content:"";display:block;background:#c8f58b;width:14px;height:22px;clip-path:polygon(50% 0,100% 0,67% 37%,100% 37%,21% 100%,36% 54%,0 54%)}.tools{display:flex;gap:6px;flex-wrap:wrap}.tools button{font-size:.85rem;padding:.4rem .6rem}main{padding-bottom:48px}.hero{display:flex;justify-content:space-between;align-items:flex-end;margin:32px 0 23px;gap:12px}.hero h1{font-size:clamp(1.8rem,3.6vw,2.7rem);letter-spacing:-.055em;margin:0;font-weight:730;line-height:1.2}.hero p,.muted{color:var(--muted)}.hero p{margin:.45rem 0 0}.state{border:1px solid #b8cbbd;color:var(--green);border-radius:100px;padding:5px 13px;font-size:.88rem;white-space:nowrap}.types{display:grid;grid-template-columns:1fr 1fr;gap:12px}.type{position:relative;text-align:left;padding:16px 20px 16px 55px;border-radius:12px;min-height:82px;box-shadow:0 2px 5px #1b442904}.type b,.type small{display:block}.type b{font-size:1.09rem}.type small{font-weight:400;color:var(--muted);margin-top:2px}.type:before{content:"";position:absolute;left:21px;top:24px;width:16px;height:16px;border-radius:50%;border:2px solid #bcc9bd}.type.on{background:var(--mint);border:1.5px solid var(--green)}.type.on:before{border:5px solid var(--green);width:10px;height:10px;background:white}.nav{display:flex;gap:8px;margin:22px 0 16px;flex-wrap:wrap}.nav button{background:transparent;border:0;border-radius:7px;color:var(--muted);font-size:.95rem}.nav .on{background:#daeadf;color:var(--deep)}.nav i{font-size:.8rem;font-style:normal;margin-right:6px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(275px,1fr);gap:18px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(17px,2.3vw,30px);min-width:0}.card h2,.card h3{margin:0}.card h2{font-size:1.42rem;letter-spacing:-.03em}.card h3{font-size:1rem}.sub{color:var(--muted);margin:6px 0 18px;font-size:.95rem}.group{margin-top:22px}.group h3{margin-bottom:11px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px}label{font-size:.92rem;display:block;font-weight:560}label>span.name{display:block;margin-bottom:5px}.unit{display:flex;border:1px solid #c5d4c9;border-radius:7px;align-items:center;overflow:hidden;background:#fff}.unit:focus-within{border-color:var(--green);box-shadow:0 0 0 2px #d7eadb}.unit input{width:100%;min-width:0;border:0;outline:none!important;padding:8px 10px;background:transparent;color:var(--ink);font-size:1.03rem}.unit em{font-style:normal;color:var(--muted);font-size:.77rem;white-space:nowrap;margin-right:9px}.hint{display:block;color:var(--muted);font-size:.79rem;font-weight:400;margin-top:4px}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:.9rem;padding:5px 12px;font-weight:500}.seg .sel{background:var(--deep);color:white;border-color:var(--deep)}details{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}summary{font-weight:600;color:var(--green);padding:6px 0 8px;font-size:.95rem}details .fields{margin:7px 0 12px}.foot{display:flex;justify-content:space-between;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);gap:8px}.foot button:only-child{margin-left:auto}.side{position:sticky;top:12px}.readout{background:var(--deep);color:white;padding:23px 24px;border-radius:14px}.readout h2{font-size:.96rem;font-weight:550;margin:0;color:#d9eee3}.big{font-size:clamp(2.2rem,4vw,3.65rem);line-height:1.3;letter-spacing:-.06em;color:#d2f79d;font-weight:650}.big small{font-size:.95rem;margin-left:6px;letter-spacing:0}.mini{margin-top:15px;border-top:1px solid #557368;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.mini span{color:#c5dbcf;font-size:.82rem;display:block}.mini b{font-size:1.17rem}.side .card{margin-top:12px;padding:18px 22px}.side p{font-size:.9rem;margin:6px 0}.chart{display:block;width:100%;height:150px}.warn{color:#86421c;background:#fff2df;border-radius:7px;padding:9px 12px;font-size:.89rem}.errorbox{background:#fff2e5;padding:10px 14px;border-radius:8px;color:#77360f}.errorbox button{border:0;color:#77360f;background:transparent;text-align:left;padding:3px}.review{max-height:260px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:.89rem}td,th{padding:7px 8px;text-align:right;border-bottom:1px solid #dee7de;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{background:#eff4f0;color:var(--muted)}td.neg{color:#9c4723}.scroll{overflow:auto;max-width:100%}.scroll input,.scroll select,select{padding:5px 7px;border:1px solid #c6d2ca;border-radius:4px;background:white;color:var(--ink)}.scroll input{width:76px}.scroll select{max-width:120px}.notice{font-size:.9rem;padding:9px 12px;border-left:3px solid #70a781;background:#f1f7f0;margin:14px 0}.hidden,[hidden]{display:none!important}.tiny{font-size:.82rem;color:var(--muted)}.wide{grid-column:1/-1}.empty{font-size:1.4rem;margin:.4rem 0;color:#d2f79d}.sectiontitle{margin:20px 0 8px!important}.preset{display:flex;gap:8px;flex-wrap:wrap}.desc{font-size:.88rem;color:var(--muted)}.flash{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:white;padding:10px 18px;border-radius:8px;z-index:3}.compact p{margin:5px 0}.emptyList{margin:8px 0;padding-left:20px}footer{padding:18px 0;font-size:.82rem;color:var(--muted)}.proj{padding:8px;width:100%;border-radius:7px;border:1px solid var(--line)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.hero{margin-top:20px}.nav button{padding:5px 7px}.side .chart{height:135px}}
+@media(max-width:560px){header .shell{align-items:flex-start;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}.hero{align-items:flex-start}.hero p{font-size:.88rem}.state{font-size:.75rem;padding:3px 8px}.type{padding:11px 8px 12px 29px;min-height:72px}.type:before{left:9px;top:18px;width:11px;height:11px}.type.on:before{width:5px;height:5px}.type small{font-size:.76rem}.types{gap:6px}.nav{gap:0;margin:14px 0 10px}.nav button{font-size:.78rem}.fields{gap:10px}.unit em{font-size:.7rem}.card{padding:16px}.hint{font-size:.76rem}.brand{font-size:.98rem}.tools{gap:4px}.tools button{font-size:.78rem;padding:.3rem .45rem}}
+@media print{header,.nav,.types,.tools,.foot,.flash,.noprint{display:none!important}.layout{display:block}.side{position:static}.card,.readout{break-inside:avoid}.hero{margin:6px 0}.scroll{overflow:visible}body{background:white}}
+.tag{display:inline-block;color:#49675a;font-size:.68rem;font-weight:500;letter-spacing:.02em;vertical-align:middle;margin-left:2px}.seg+.fields{margin-top:12px}footer a{color:var(--green);font-weight:650}.type small{line-height:1.4}@media(max-width:560px){.scroll td,.scroll th{padding:6px;font-size:.82rem}}
+</style></head><body><header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true"></span>场站收益测算</div><div class="tools"><button class="primary" data-act="new">新建项目</button><button data-act="demo">载入示例</button><button data-act="save">保存项目</button><button data-act="open">打开项目</button></div></div></header>
+<main class="shell"><div class="hero"><div><h1>充电场站收益测算</h1><p>选场站、填数据，看首年能收回多少钱、预计几年回本。</p></div><span id="state" class="state"></span></div>
+<div class="types"><button class="type" data-mode="pure"><b>纯充电站</b><small>充电服务、电费与运营成本</small></button><button class="type" data-mode="hybrid"><b>光储充站</b><small>在同一场站加建光伏与储能</small></button></div>
+<nav id="nav" class="nav" aria-label="测算步骤"></nav><div class="layout"><article id="form" class="card"></article><aside id="side" class="side"></aside></div><footer><a id="offline" href="场站收益测算器.html" download="场站收益测算器.html">下载离线网页</a>　项目数据保存在本机浏览器。「保存项目」可导出参数，在其他设备继续测算。</footer></main><input id="file" type="file" accept=".json,application/json" hidden><div id="msg" class="flash" role="status" hidden></div>
+<script>
+const demandWeights=[3,3,3,3,3,3,4,5,6,6,5,4,4,4,4,4,4,5,6,6,5,4,3,3];
+const sunWeights=[0,0,0,0,0,0,1,3,5,8,11,14,15,14,11,8,6,3,1,0,0,0,0,0];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const value=v=>v!==''&&v!==null&&Number.isFinite(Number(v));
+function schedule(){return Array.from({length:24},(_,h)=>{
+ const phase=h<6?1:h>=8&&h<12?2:h>=12&&h<15?3:h>=17&&h<21?4:0;
+ return {load:demandWeights[h],sun:sunWeights[h],band:phase===1?'valley':phase===2||phase===4?'peak':'flat',phase};
+});}
+// Annual money amounts are in ten thousand yuan. Hourly flows are in kWh.
+function annual(a,hybrid,y){
+ const arr=a.hours, pct=x=>x/100, plan=a.annual[y-1];
+ const day=a.method==='fleet'?a.cars*a.battery*a.stops*pct(a.topup)*pct(a.share):a.method==='orders'?a.orders*a.ticket:a.soldDay;
+ const loadSum=sum(arr.map(h=>+h.load)),sunSum=sum(arr.map(h=>+h.sun));
+ const pvAnnual=hybrid?a.pv*a.sunH*(1-pct(a.pvFade))**(y-1):0;
+ const rows=arr.map(h=>{
+  const want=day*pct(plan.ramp)*h.load/loadSum,price=value(h.custom)?+h.custom:+a[h.band];
+  const sold=Math.min(want,+a.charger,a.grid*(1-pct(a.loss))),ac=sold/(1-pct(a.loss));
+  const gen=pvAnnual?(pvAnnual/365)*h.sun/sunSum:0,pvUse=Math.min(gen,ac);
+  return {want,sold,ac,pvUse,excess:gen-pvUse,price,phase:+h.phase,
+   chargeRoom:Math.min(a.pcs,Math.max(0,a.grid-ac+pvUse)),dischargeRoom:Math.min(a.pcs,ac-pvUse)};
+ });
+ const times=(fn)=>sum(rows.map(fn))*a.days/10000;
+ const requested=times(h=>h.want),q=times(h=>h.sold),electric=times(h=>h.sold*(a.bill==='pass'?h.price:a.retail)),gridBill=times(h=>h.ac*h.price);
+ const service=q*a.fee,platform=service*pct(a.platform),fixed=(a.costMode==='total'?+a.opex:+a.staff + +a.maint + +a.insure + +a.otherOp) + +a.rent + +plan.basic;
+ let charged=0,discharged=0,storageBill=0,avoided=0,solarCharged=0;
+ if(hybrid){for(let round=0;round<2;round++){
+  const x=rows.filter(h=>h.phase===round*2+1),z=rows.filter(h=>h.phase===round*2+2);
+  const oc=sum(z.map(h=>h.dischargeRoom));if(!oc)continue;
+  const sell=sum(z.map(h=>h.price*h.dischargeRoom))/oc,eta=pct(a.eff);
+  const limit=Math.min(oc/eta,a.storage*pct(a.dod)*(1-pct(a.storeFade))**(y-1));
+  const shared=a.metering==='shared';
+  const availableSolar=h=>shared?Math.min(h.excess,+a.pcs):0;
+  const solarRoom=sum(x.map(availableSolar));
+  const fromSolar=sell*eta*pct(a.rights)>a.feed?Math.min(solarRoom,limit):0;
+  // A shared meter imports only after surplus at that hour has been absorbed.
+  const gridRoom=h=>(fromSolar<solarRoom && availableSolar(h)>0)?0:Math.min(h.chargeRoom,a.pcs-availableSolar(h));
+  const ic=sum(x.map(gridRoom)),buy=ic?sum(x.map(h=>h.price*gridRoom(h)))/ic:0;
+  const fromGrid=ic && sell*eta>buy && a.rights>0?Math.min(ic,limit-fromSolar):0;
+  const input=fromSolar+fromGrid;
+  solarCharged+=fromSolar;charged+=input;discharged+=input*eta;storageBill+=fromGrid*buy;avoided+=input*eta*sell;
+ }}
+ const pvToBattery=solarCharged*a.days/10000;
+ const pvUsed=times(h=>h.pvUse),pvSaved=times(h=>h.pvUse*h.price),surplus=Math.max(0,pvAnnual/10000-pvUsed-pvToBattery);
+ const solarExport=hybrid?Math.max(0,surplus)*a.feed:0;
+ const storageGross=(avoided-storageBill)*a.days/10000,energyGain=(pvSaved+storageGross)*(hybrid?pct(a.rights):0)+solarExport;
+ const solarCap=hybrid?a.pv*a.pvUnit/10:0,storageCap=hybrid?a.storage*a.stUnit/10000:0;
+ const pvOp=solarCap*pct(a.pvOp),stOp=storageCap*pct(a.stOp),repair=hybrid&&y===+a.repairY?+a.repair:0;
+ const grantRate=(!+a.supportYears||y<=a.supportYears)?+a.kwhGrant:0;
+ const opGrant=q*grantRate,op=service+electric-gridBill-platform-fixed+energyGain-pvOp-stOp-repair+opGrant;
+ const rate=q?(service+electric-gridBill-platform)/q:null;
+ const breakeven=unit=>unit===null?null:unit>0?fixed/unit:fixed===0?0:null;
+ return {q,requested,service,electric,gridBill,platform,fixed,pvUsed,pvToBattery,pvAnnual:pvAnnual/10000,surplus,solarExport,pvSaved,storageGross,charged:charged*a.days/10000,discharged:discharged*a.days/10000,energyGain,pvOp,stOp,repair,opGrant,op,rate,breakEven:breakeven(rate),subsidizedBreakEven:breakeven(rate===null?null:rate+grantRate),solarCap,storageCap};
+}
+function payback(cf,ordinary){
+ let acc=cf[0];if(acc>=0)return null;
+ for(let i=1;i<cf.length;i++){
+  const recurring=ordinary[i-1];
+  if(recurring>0 && acc+recurring>=0)return i-1-acc/recurring;
+  acc+=cf[i];if(acc>=0)return i;
+ }
+ return null;
+}
+function irr(cf){
+ const signs=cf.filter(v=>Math.abs(v)>1e-9).map(Math.sign);
+ if(signs[0]!==-1||signs.filter((s,i)=>i&&s!==signs[i-1]).length!==1)return null;
+ const f=r=>sum(cf.map((v,i)=>v/(1+r)**i));let lo=-.999,hi=1;
+ while(f(hi)>0&&hi<1e8)hi=hi*2+1;if(!(f(lo)>0&&f(hi)<=0))return null;
+ for(let i=0;i<130;i++){let mid=(lo+hi)/2;if(f(mid)>0)lo=mid;else hi=mid;}return (lo+hi)/2;
+}
+function calculate(a,hybrid){
+ const years=Number(a.years),first=annual(a,hybrid,1);
+ const base=a.capMode==='total'?+a.cap:+a.pileCap + +a.powerCap + +a.civilCap + +a.otherCap;
+ const capital=base+first.solarCap+first.storageCap,invest=capital + +a.wc;
+ const loan=capital*a.loanPct/100,tenor=Number(a.loanYears),rows=[];
+ const cf=[-invest],eq=[-invest+loan];let balance=loan;
+ for(let y=1;y<=years;y++){
+  let b=y===1?first:annual(a,hybrid,y);
+  const grant=y===+a.grantY?+a.grant:0;
+  const dep=y<=a.depY?capital/a.depY:0,taxBase=b.op-dep+(a.grantTax==='yes'?grant:0);
+  const tax=Math.max(0,taxBase)*a.tax/100;
+  const interest=balance*a.interest/100,principal=loan&&y<=tenor?Math.min(balance,loan/tenor):0;
+  const equityTax=Math.max(0,taxBase-interest)*a.tax/100;
+  const profit=b.op+grant-dep-interest-equityTax;
+  balance=Math.max(0,balance-principal);
+  const terminal=y===years?Number(a.wc)+Number(a.salvage)+(hybrid?Number(a.hybridSalvage):0):0;
+  const flow=b.op+grant-tax+terminal,eqFlow=b.op+grant-equityTax+terminal-interest-principal;
+  cf.push(flow);eq.push(eqFlow);
+  const ordinaryOp=b.op+b.repair;
+  const recurring=ordinaryOp-Math.max(0,ordinaryOp-dep)*a.tax/100;
+  rows.push({...b,grant,dep,tax,equityTax,profit,terminal,flow,eqFlow,interest,principal,recurring,cum:sum(cf)});
+ }
+ const disc=cf.map((v,i)=>v/(1+a.disc/100)**i);
+ const recurring=rows.map(r=>r.recurring);
+ const discountedRecurring=recurring.map((v,i)=>v/(1+a.disc/100)**(i+1));
+ return {rows,capital,invest,loan,cf,eq,npv:sum(disc),irr:irr(cf),equityIrr:irr(eq),pay:payback(cf,recurring),dPay:payback(disc,discountedRecurring),total:sum(cf)};
+}
+
+// id, label, unit, example, project starting value, maximum, evidence
+const fields={
+ cars:['实际出勤车数','辆',45,'',100000,'从排班表取稳定运营日实际出车数。'],battery:['单车电池容量','度',280,'',10000,'混合车型可填按车数加权的平均值。'],stops:['单车每天充电','次',1.5,'',48,'包括车辆在其他站点的充电。'],topup:['每次补入电量比例','%',70,'',100,'例如从20%充至90%，填写70。'],share:['本站取得的充电份额','%',85,'',100,'按车队合同或充电流水，估算本站承接比例。'],
+ orders:['日均充电订单','单',120,'',1e6,'用相似站点订单或运营记录，填稳定运营日。'],ticket:['每单平均充电量','度',42,'',3000,'可用样本站实际售电量除以订单数。'],soldDay:['稳定期日均需求电量','度/日',10000,'',1e8,'可取历史售电量或合同日保底量；投产爬坡另算。'],
+ days:['每年营业天数','天',350,365,365,'结合停运、节假日与车队班次。'],fee:['实收充电服务费','元/度',.35,'',20,'填优惠后的服务费；电费另算。'],charger:['充电设备总功率','kW',2400,'',1e7,'设备清单中的同时可交付直流功率。'],grid:['有效接入功率','kW',2200,'',1e7,'按供电批复，扣其他负荷；kVA 应先乘功率因数。'],
+ loss:['进线至枪口电损','%',4,4,99,'优先取总表与枪口电量差。'],platform:['另付平台抽成','%服务费',3,0,100,'运维若已包含全部平台费，这里填0。'],retail:['向客户结算的电价','元/度',.75,'',30,'仅电费部分。若合同给综合价，请减掉上面的服务费。'],
+ cap:['充电工程总报价','万元',235,'',1e8,'含设备、配电接入、土建、设计验收，不含光伏储能。'],pileCap:['充电设备及安装','万元',90,'',1e8,'从工程报价取设备、枪线及安装费。'],powerCap:['外线、箱变及配电','万元',80,'',1e8,'确认外线和增容由谁承担。'],civilCap:['场地及土建','万元',50,'',1e8,'填一次性土地或硬化、排水、道路造价。'],otherCap:['设计、验收及其他建设','万元',15,0,1e8,'计入开业前一次性建设支出。'],
+ opex:['年度基础运维','万元/年',38,'',1e8,'合计人工、维保、保险、固定平台费和杂费，场租及基本电费另填。'],staff:['人员成本','万元/年',22,'',1e8,'含值班、保洁或外包人员。'],maint:['维保和备件','万元/年',10,'',1e8,'按质保范围和年度维保合同估算。'],insure:['保险','万元/年',3,0,1e8,'按年度保费。'],otherOp:['其他固定运营费','万元/年',3,0,1e8,'固定平台、通信、日常杂费。'],rent:['场地租金','万元/年',16,'',1e8,'自有场地或免租可明确填0。'],wc:['开业周转资金','万元',10,0,1e8,'第0年投入，期末收回；考虑车队账期。'],
+ pv:['光伏装机','kWp',200,'',1e7,'取可建容量或光伏设计方案。'],sunH:['年发电利用小时','小时',1250,'',8760,'用项目预计首年交流发电量除以装机。'],pvUnit:['光伏工程单价','元/Wp',3,'',100,'包含结构支架、并网、电缆和施工。'],pvFade:['光伏年衰减','%',.5,.5,100,'按设备质保，首年满额。'],pvOp:['光伏年度运维','%初始投资',.8,.8,100,'含清洗、巡检和保险。'],feed:['余电结算单价','元/度',.28,0,30,'无上网结算填0，余电按零收益。'],rights:['场站保留的节电收益','%',100,100,100,'光伏自用节省和储能净价差的合同归属比例。'],
+ storage:['储能额定容量','kWh',400,'',1e7,'按报价采用的容量口径，与下一项搭配。'],dod:['单次可用比例','%',90,90,100,'若上项已是可用充入容量，填100。'],pcs:['储能充放电功率','kW',200,'',1e7,'按变流器交流侧功率上限。'],eff:['储能往返效率','%',90,90,100,'放出电量÷充入电量，含系统损耗。'],stUnit:['储能工程单价','元/kWh',1050,'',1e6,'按上述容量口径，包括设备和安装。'],storeFade:['储能容量年衰减','%',2,2,100,'首年满额，按质保曲线估算年平均降幅。'],stOp:['储能年度运维','%初始投资',1.5,1.5,100,'含消防、巡检与维护。'],repairY:['储能专项检修年份','第几年',0,0,30,'未安排填0；检修不重置容量。'],repair:['储能专项检修费','万元',0,0,1e8,'费用化处理。'],
+ valley:['谷时购电价','元/度',.4,'',30,'取实际合同与账单，统一价税口径。'],flat:['平时购电价','元/度',.7,'',30,'单一电价时三档填相同金额。'],peak:['峰时购电价','元/度',1,'',30,'小时配置可另设尖峰或特殊电价。'],
+ years:['运营期限','年',10,10,30,'按租期或经营权年限，支持1至30年。'],depY:['建设资产折旧年限','年',10,10,50,'直线折旧至0，期限与运营期可不同。'],tax:['企业所得税率','%',25,25,100,'核对企业适用税率；亏损当年为零，未跨年抵扣。'],disc:['税后折现率','%',8,8,100,'按投资人的税后要求回报率。'],grant:['一次性建设补贴','万元',0,0,1e8,'仅计两方案均适用、满足条件的补贴。'],grantY:['建设补贴到账年份','第几年',1,1,30,'在运营期内按实际预计到账年计入。'],kwhGrant:['运营补贴单价','元/度',0,0,20,'按实际售电量结算；从投产年起按有效期限计算。'],supportYears:['运营补贴有效年数','年',0,0,30,'从投产年起计算；填0表示整个经营期均适用。'],salvage:['充电资产期末净处置收入','万元',0,0,1e8,'填写已扣处置税费及拆除支出的可回收净额；可为负数。'],hybridSalvage:['光储期末净处置收入','万元',0,0,1e8,'在充电资产处置收入之外另计，可为负数。'],
+ loanPct:['建设投资贷款比例','%',0,0,100,'填0表示全额自筹；仅建设投资参与融资。'],interest:['贷款年利率','%',4,4,100,'按年初贷款余额计息。'],loanYears:['等额本金期限','年',5,5,30,'贷款期限应在经营期以内。']
+};
+const selectOptions={metering:[['grid','储能只用电网充电'],['shared','光伏余电可充电池']],method:[['orders','按每天订单'],['fleet','按车队车辆'],['meter','按已知日电量']],bill:[['pass','电费随实际购电价结算'],['fixed','客户电费按固定单价结算']],capMode:[['total','已有工程总报价'],['items','分项录入报价']],costMode:[['total','已有年度预算'],['items','分项录入成本']],grantTax:[['yes','计入应税收入'],['no','不计入应税收入']]};
+const groupKeys={
+ fleet:['cars','battery','stops','topup','share'],orders:['orders','ticket'],meter:['soldDay'],base:['fee','days','charger','grid'],quality:['loss','platform'],
+ capTotal:['cap'],capItems:['pileCap','powerCap','civilCap','otherCap'],opTotal:['opex'],opItems:['staff','maint','insure','otherOp'],place:['rent','wc'],
+ rate:['valley','flat','peak'],solar:['pv','sunH','pvUnit'],store:['storage','dod','pcs','stUnit'],energyEtc:['feed','rights','pvFade','pvOp','eff','storeFade','stOp','repairY','repair','hybridSalvage'],
+ funds:['years','tax','disc','depY'],support:['grant','grantY','kwhGrant','supportYears','salvage'],credit:['loanPct','interest','loanYears']
+};
+function fresh(demo=true){
+ const a={mode:'pure',demo,method:'orders',bill:'pass',capMode:'total',costMode:'total',grantTax:'yes',metering:'shared',hours:schedule(),
+ annual:Array.from({length:30},(_,i)=>({ramp:i===0?80:i===1?90:100,basic:0})),title:demo?'演示项目':'我的项目'};
+ for(const [k,def] of Object.entries(fields))a[k]=demo?def[2]:def[3];
+ return a;
+}
+function keysFor(a,step,hybrid){
+ if(step===0)return [...groupKeys[a.method],...groupKeys.base,...groupKeys.quality,...(a.bill==='fixed'?['retail']:[])];
+ if(step===1)return [...groupKeys[a.capMode==='total'?'capTotal':'capItems'],...groupKeys[a.costMode==='total'?'opTotal':'opItems'],...groupKeys.place,...groupKeys.funds,...groupKeys.support,...groupKeys.credit.filter(k=>k==='loanPct'||+a.loanPct)];
+ return [...groupKeys.rate,...(hybrid?[...groupKeys.solar,...groupKeys.store,...groupKeys.energyEtc]:[])];
+}
+function problems(a,hybrid,step=null){
+ let errors=[];const add=(s,t,k)=>{if(step===null||step===s)errors.push({s,t,k});};
+ for(let s=0;s<3;s++)for(const k of keysFor(a,s,hybrid)){
+  const [n,,,,max]=fields[k],v=a[k];
+  if(!value(v)){add(s,'请填写'+n,k);continue}
+  const min=['salvage','hybridSalvage'].includes(k)?-max:['years','depY','grantY','loanYears'].includes(k)?1:0;
+  if(+v<min||+v>max||(['years','depY','days','grantY','loanYears','repairY','supportYears','cars'].includes(k)&&!Number.isInteger(+v))||(k==='eff'&&+v<=0))add(s,n+'超出有效范围',k);
+ }
+ if(+a.grant>0&&(a.grantY>a.years*1))add(1,'补贴到账年超过运营期','grantY');
+ if(+a.loanPct>0&&+a.loanYears>+a.years)add(1,'贷款期限超过运营期','loanYears');
+ if(hybrid&&+a.repair>0&&(+a.repairY<1||+a.repairY>+a.years))add(2,'请指定运营期内的检修年份','repairY');
+ if(hybrid&&((+a.pv<=0)||(+a.storage<=0)||(+a.pcs<=0)))add(2,'光储充方案需要有效的光伏及储能配置','pv');
+ if(!a.annual.slice(0,+a.years).every(r=>value(r.ramp)&&+r.ramp>=0&&+r.ramp<=100&&value(r.basic)&&+r.basic>=0))add(1,'核对逐年达产率和基本电费','annual');
+ let maxPhase=0,totalLoad=0,totalSun=0,invalid=false;
+ for(const h of a.hours){
+  if(!value(h.load)||+h.load<0||!['valley','flat','peak'].includes(h.band)||(h.custom!==undefined&&h.custom!==''&&(!value(h.custom)||+h.custom<0)))invalid=true;totalLoad+=+h.load;
+  if(hybrid){if(!value(h.sun)||+h.sun<0||!Number.isInteger(+h.phase)||+h.phase<0||+h.phase>4||(+h.phase&&+h.phase<maxPhase))invalid=true;
+   maxPhase=Math.max(maxPhase,+h.phase);totalSun+=+h.sun;}
+ }
+ if(invalid||totalLoad<=0||(hybrid&&totalSun<=0))add(2,'检查24小时占比、电价和储能窗口顺序','hours');
+ return errors;
+}
+
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const fmt=(n,d=2)=>n===null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const roundPct=v=>v===null?'无单一可报值':fmt(v*100,1)+'%';
+const yrs=(r,v)=>v===null?(r.invest>0?'期内未回本':'无初始投入'):fmt(v)+' 年';
+const storeKey='station-return-tool-v1';
+let a=fresh(),step=0,shownErrors=false,storeOK=true,toastId;
+function hydrate(x){
+ if(x?.v!==1||!x.project)throw Error('请选择用本工具保存的项目文件。');
+ const b={metering:'grid',supportYears:0,...x.project},d=fresh(false);
+ if(!['pure','hybrid'].includes(b.mode)||!['orders','fleet','meter'].includes(b.method)||!Array.isArray(b.hours)||b.hours.length!==24||!Array.isArray(b.annual)||b.annual.length!==30)throw Error('项目文件的结构不完整。');
+ for(const [k,opts] of Object.entries(selectOptions))if(!opts.some(o=>o[0]===b[k]))throw Error('项目内的选项无法识别。');
+ for(const k of Object.keys(fields))if(b[k]!==''&&!value(b[k]))throw Error('项目参数无效。');
+ for(const [i,h] of b.hours.entries()){if(!h||typeof h!=='object')throw Error('时段资料不完整。');d.hours[i]={load:h.load,sun:h.sun,band:h.band,phase:h.phase,custom:h.custom??''};}
+ d.annual=b.annual.map(r=>({ramp:r.ramp,basic:r.basic}));for(const k of [...Object.keys(fields),...Object.keys(selectOptions),'mode'])d[k]=b[k];
+ d.title=String(b.title??'我的项目').slice(0,80);d.demo=b.demo===true;return d;
+}
+try{const saved=localStorage.getItem(storeKey);if(saved)a=hydrate(JSON.parse(saved));}catch{storeOK=false;}
+function persist(){try{localStorage.setItem(storeKey,JSON.stringify({v:1,project:a}));storeOK=true;}catch{storeOK=false;}}
+function toast(t){$('#msg').textContent=t;$('#msg').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('#msg').hidden=true,2600);}
+const select=(k)=>'<div class="seg">'+selectOptions[k].map(([v,t])=>'<button data-select="'+k+'" data-v="'+v+'" aria-pressed="'+(a[k]===v)+'" class="'+(a[k]===v?'sel':'')+'">'+t+'</button>').join('')+'</div>';
+function field(k){const [n,u,,def,max,hint]=fields[k],isEstimate=def!=='';return '<label><span class="name">'+n+' <small class="tag">'+(isEstimate?'可调假设':'需取数')+'</small></span><span class="unit"><input aria-label="'+n+'" type="number" inputmode="decimal" step="any" min="'+(['salvage','hybridSalvage'].includes(k)?-max:0)+'" max="'+max+'" id="f-'+k+'" data-k="'+k+'" placeholder="'+(isEstimate?'可填0':'请填写')+'" value="'+esc(a[k])+'"><em>'+u+'</em></span><small class="hint">'+hint+'</small></label>';}
+const fieldsBox=ks=>'<div class="fields">'+ks.map(field).join('')+'</div>';
+const group=(title,content)=>'<section class="group"><h3>'+title+'</h3>'+content+'</section>';
+const fold=(title,content,id='')=>'<details '+(id?'id="d-'+id+'"':'')+'><summary>'+title+'</summary>'+content+'</details>';
+const para=t=>'<p class="desc">'+t+'</p>';
+const title=(t,sub)=>'<h2>'+t+'</h2><p class="sub">'+sub+'</p>';
+function demandForm(){return title('每天有多少车来充电？','选你最容易取得的数据。工具会推算全年销量，并检查设备和接入功率能否交付。')+
+ select('method')+group('日均需求',fieldsBox(groupKeys[a.method]))+
+ group('经营条件',fieldsBox(groupKeys.base))+
+ fold('电损、平台费和电费结算',fieldsBox(groupKeys.quality)+select('bill')+(a.bill==='fixed'?fieldsBox(['retail']):''),'terms');}
+function annualTable(){return para('逐年填写需求兑现比例和基本电费。基本电费为全年金额。')+
+ '<label>把同一笔基本电费应用到各年 <span class="unit"><input id="basic-all" type="number" min="0" step="any" placeholder="万元/年"><button data-act="basic">应用到各年</button></span></label>'+
+ '<div class="scroll"><table><thead><tr><th>运营年</th><th>达产率（%）</th><th>基本电费（万元）</th></tr></thead><tbody>'+
+ a.annual.slice(0,Math.min(30,+a.years||10)).map((p,i)=>'<tr><td>第 '+(i+1)+' 年</td>'+['ramp','basic'].map(k=>'<td><input aria-label="第'+(i+1)+'年'+(k==='basic'?'基本电费':'达产率')+'" type="number" step="any" min="0" data-year="'+i+'" data-col="'+k+'" value="'+esc(p[k])+'"></td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function costsForm(){return title('建站要投多少，每年要花多少？','已有工程总报价或运营预算可以直接填总额。选择分项录入时，工具会自动加总。')+
+ group('建设投资',select('capMode')+fieldsBox(groupKeys[a.capMode==='total'?'capTotal':'capItems']))+
+ group('每年运营成本',select('costMode')+fieldsBox(groupKeys[a.costMode==='total'?'opTotal':'opItems']))+
+ group('场地与周转',fieldsBox(groupKeys.place))+
+ fold('运营期限、折旧与税率',fieldsBox(groupKeys.funds),'finance')+
+ fold('投产爬坡与各年基本电费',annualTable(),'annual')+
+ fold('补贴与期末处置',fieldsBox(groupKeys.support)+para('一次性建设补贴的所得税处理')+select('grantTax'),'support')+
+ fold('贷款与资本金回报',fieldsBox(groupKeys.credit)+para('等额本金，年末还本付息。贷款比例为零时按全额自筹。'),'loan');}
+function hoursTable(hyb){const header=['时段','充电权重',...(hyb?['发电权重']:[]),'电价档','自定义元/度',...(hyb?['储能窗口']:[])];
+ return para('每列权重会自动换算为全天占比，可直接填比例或实测的每小时电量。自定义价留空时取该时段选定的峰平谷价。')+
+ (hyb?para('储能支持每日两轮。请依次安排充①、放①、充②、放②，空闲可以穿插。'): '')+
+ '<div class="scroll"><table><thead><tr>'+header.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+ a.hours.map((h,i)=>{const inp=(k,t)=>'<td><input aria-label="'+i+'时'+t+'" type="number" step="any" min="0" data-hour="'+i+'" data-col="'+k+'" value="'+esc(h[k]??'')+'"></td>';
+ const opt=(k,list)=>'<td><select aria-label="'+i+'时'+(k==='band'?'电价档':'储能窗口')+'" data-hour="'+i+'" data-col="'+k+'">'+list.map(([v,t])=>'<option value="'+v+'" '+(String(h[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></td>';
+ return '<tr><td>'+String(i).padStart(2,'0')+':00</td>'+inp('load','充电权重')+(hyb?inp('sun','发电权重'):'')+opt('band',[['valley','谷'],['flat','平'],['peak','峰']])+inp('custom','自定义电价')+(hyb?opt('phase',[[0,'空闲'],[1,'充①'],[2,'放①'],[3,'充②'],[4,'放②']]):'')+'</tr>';}).join('')+'</tbody></table></div>';}
+function energyForm(hyb){return title(hyb?'购电、光伏与储能':'场站按什么价格购电？',hyb?'填写设备方案和电价，工具将计算光伏能用多少、储能能省多少。':'从供电账单取得峰、平、谷电价。执行单一电价时，三档填写同一价格。')+
+ group('购电合同',fieldsBox(groupKeys.rate))+(hyb?
+ group('光伏方案',fieldsBox(groupKeys.solar))+group('储能方案',fieldsBox(groupKeys.store))+group('储能如何充电？',select('metering')+para('按实际接线和结算合同选择。可用光伏余电时，充入电池的电量会从上网电量中扣除。'))+
+ fold('发电权益、效率、设备衰减和检修',fieldsBox(groupKeys.energyEtc),'energy'):'')+
+ fold('24小时负荷与分时安排',hoursTable(hyb),'hours');}
+const table=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class="'+(i&&String(v).startsWith('-')?'neg':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const typeName=h=>h?'光储充站':'纯充电站';
+function errorsList(errors){return '<div class="errorbox"><b>需要补充或核对 '+errors.length+' 项</b><div class="review">'+errors.map(e=>'<div><button data-jump="'+e.s+'" data-key="'+e.k+'">'+esc(e.t)+' · 去填写</button></div>').join('')+'</div></div>';}
+function resultsForm(){
+ const h=a.mode==='hybrid',errs=problems(a,h),head=title('收益测算结果',esc(a.title)+' · '+typeName(h)+' · '+esc(a.years)+' 年期，金额单位为万元。');
+ if(errs.length)return head+errorsList(errs);
+ const p=calculate(a,false),he=problems(a,true),b=he.length?null:calculate(a,true),r=h?b:p,f=r.rows[0];
+ const compare=[
+ ['建设投资',x=>fmt(x.capital)],['含周转金的初始投入',x=>fmt(x.invest)],['首年净利润'+(+a.loanPct?'（扣息后）':''),x=>fmt(x.rows[0].profit)],['首年项目净现金流',x=>fmt(x.rows[0].flow)],['税后净现值',x=>fmt(x.npv)],['税后内部收益率',x=>roundPct(x.irr)],['静态回本',x=>yrs(x,x.pay)],['折现回本',x=>yrs(x,x.dPay)],['期末累计净现金流',x=>fmt(x.total)],...(a.loanPct>0?[['初始贷款',x=>fmt(x.loan)],['资本金内部收益率',x=>roundPct(x.equityIrr)]]:[])];
+ const ops=[['需求电量（万度）',fmt(f.requested)],['可交付售电量（万度）',fmt(f.q)],['功率限制未交付量（万度）',fmt(f.requested-f.q)],['客户结算电费',fmt(f.electric)],['实收服务费',fmt(f.service)],['纯充电购电支出（含电损）',fmt(f.gridBill)],['平台费用',fmt(f.platform)],['年度固定费用（含基本电费）',fmt(f.fixed)],['每度充电贡献（元）',fmt(f.rate,3)],['无运营补贴时的保本量（万度）',f.breakEven===null?'暂无法计算':fmt(f.breakEven)],...(a.kwhGrant>0?[['补贴有效期保本量（万度）',f.subsidizedBreakEven===null?'暂无法计算':fmt(f.subsidizedBreakEven)]]:[]),['运营补贴',fmt(f.opGrant)]];
+ if(h)ops.push(['光伏发电／直接供车（万度）',fmt(f.pvAnnual)+' / '+fmt(f.pvUsed)],['光伏余电充入储能（万度）',fmt(f.pvToBattery)],['剩余光伏余电（万度）',fmt(f.surplus)],['余电结算收入',fmt(f.solarExport)],['光伏自用节费（分成前）',fmt(f.pvSaved)],['储能充入／放出（万度）',fmt(f.charged)+' / '+fmt(f.discharged)],['储能净节费（分成前）',fmt(f.storageGross)],['归场站的光储总收益（含余电）',fmt(f.energyGain)],['光伏／储能运维',fmt(f.pvOp)+' / '+fmt(f.stOp)],['储能专项检修',fmt(f.repair)]);
+ ops.push(['折旧',fmt(f.dep)],['一次性建设补贴',fmt(f.grant)],['全投资口径所得税',fmt(f.tax)],...(a.loanPct>0?[['首年贷款利息',fmt(f.interest)],['扣息后所得税',fmt(f.equityTax)]]:[]));
+ const important=new Set(['建设投资','首年项目净现金流','静态回本','税后净现值']);
+ const comparison=metrics=>table(['指标','纯充电站','光储充站'],metrics.map(([k,g])=>[k,g(p),b?g(b):'待填光储参数']));
+ const detailed=[[0,'—','—','—','—','—','—',fmt(-r.invest),fmt(-r.invest),fmt(r.eq[0])],...r.rows.map((v,i)=>[i+1,fmt(v.q),fmt(v.op),fmt(v.dep),fmt(v.equityTax),fmt(v.profit),fmt(v.grant+v.terminal),fmt(v.flow),fmt(v.cum),fmt(v.eqFlow)])];
+ return head+comparison(compare.filter(([name])=>important.has(name)))+
+ (b?'<p class="notice">加建光储需追加 <b>'+fmt(b.capital-p.capital)+'</b> 万元；按当前参数，项目净现值'+(b.npv>=p.npv?'增加':'减少')+' <b>'+fmt(Math.abs(b.npv-p.npv))+'</b> 万元。</p>':'<p><button data-act="fillhybrid">补充光储数据并对比</button></p>')+
+ fold('查看净利润、收益率和其他指标',comparison(compare.filter(([name])=>!important.has(name))))+
+ fold('首年收入、成本和电量明细',table(['项目','测算值'],ops))+
+ fold('每年赚多少，何时收回投入',table(['运营年','售电万度','税前经营贡献','折旧','所得税','净利润','补贴及期末回收¹','项目净流量','累计净流量','资本金净流量'],detailed)+para('¹ 此列仅含一次性补贴和期末回收，运营补贴已计入年度经营贡献。'))+
+ fold('测算依据和适用范围',para('销量由订单、车辆或已知日电量乘以达产率和运营天数，再逐时受枪口与有效接入功率限制。电费收入与购电支出分别计算。')+
+ para('典型运营日按小时重复。非营业日仅光伏余电计上网收益。光伏先供当时的充电负荷。共用计量时，储能可在设定窗口使用余电，扣除放弃的上网收入后再判断是否值得充电。储能放电以剩余负荷、设备功率和容量为限。未计光储增容、需量削减及电网辅助服务。')+
+ para('新增项目的示例曲线、4%电损、初始80%和90%达产率及零值费用均须核实。价格与投资请剔除可抵扣增值税，仅模拟所得税。建设投资一次投入，费用按年末结算，营运资金期末回收；资产按统一年限直线折旧，不作跨年亏损抵扣。')+
+ para('含贷款时，项目现金流按全投资税后口径计算，资本金现金流单独考虑等额还本、利息及税盾。多次变号时不展示单一IRR。日常经营现金流按年内均匀回款估算；建设补贴、专项检修和期末回款按年末发生，回本取累计现金流首次转正的时点。'))+
+ '<div class="preset"><button data-act="csv">下载逐年结果</button><button data-act="print">打印结果</button></div>';
+}
+function plot(r){
+ const el=$('#chart');if(!el)return;const w=el.clientWidth||300,h=150,ratio=window.devicePixelRatio||1;el.width=w*ratio;el.height=h*ratio;
+ const g=el.getContext('2d');if(!g)return;g.scale(ratio,ratio);
+ const values=[-r.invest,...r.rows.map(v=>v.cum)],low=Math.min(0,...values),hi=Math.max(0,...values);
+ const x=i=>8+i*(w-16)/(values.length-1),y=v=>14+(hi-v)*(h-46)/Math.max(1,hi-low),z=y(0);
+ g.strokeStyle='#acbdb0';g.beginPath();g.setLineDash([3,3]);g.moveTo(2,z);g.lineTo(w-2,z);g.stroke();g.setLineDash([]);
+ g.beginPath();g.moveTo(x(0),z);values.forEach((v,i)=>g.lineTo(x(i),y(v)));g.lineTo(x(values.length-1),z);g.closePath();g.fillStyle='#e2f1e6';g.fill();
+ g.beginPath();values.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.strokeStyle='#247854';g.lineWidth=2.8;g.stroke();
+ g.fillStyle='#52685b';g.font='12px sans-serif';g.fillText('建设期',2,h-5);g.textAlign='right';g.fillText('第 '+(values.length-1)+' 年',w-2,h-5);
+}
+function sidebar(){
+ const h=a.mode==='hybrid',errors=problems(a,h),r=errors.length?null:calculate(a,h);
+ const dataNote=a.demo?'当前含演示数据。点击「新建项目」可从空白报价和业务数据开始。':'新项目预设电损、税率、达产率及日内分布。请按合同、账单和设备资料核对。';
+ $('#side').innerHTML='<section class="readout"><h2>'+typeName(h)+' · 首年项目净现金流</h2>'+(r?'<div class="big">'+fmt(r.rows[0].flow,1)+'<small>万元</small></div><div class="mini"><div><span>静态回本</span><b>'+yrs(r,r.pay)+'</b></div><div><span>税后收益率 IRR</span><b>'+roundPct(r.irr)+'</b></div><div><span>首年售电</span><b>'+fmt(r.rows[0].q,1)+' 万度</b></div><div><span>税后净现值</span><b>'+fmt(r.npv,1)+' 万元</b></div></div>':'<p class="empty">还需填写 '+errors.length+' 项</p><div>填齐后显示投资回报。</div>')+'</section>'+
+ (r?'<section class="card"><h3>累计项目现金流</h3><canvas id="chart" class="chart" aria-label="从初始投入到期末的累计现金流，单位万元"></canvas><p class="tiny">期初 '+fmt(-r.invest,1)+' 万元　期末 '+fmt(r.total,1)+' 万元</p></section>':'<section class="card">'+errorsList(errors)+'</section>')+
+ '<section class="card compact"><h3>取数提示</h3><p>'+dataNote+'</p><p class="tiny">营业额含代收电费；判断能否回本请看税后现金流。</p></section>';
+ if(r)plot(r);
+}
+function render(){
+ const h=a.mode==='hybrid';$('.state').textContent=(a.demo?'示例测算':'项目测算')+' · '+a.years+' 年';document.querySelectorAll('[data-mode]').forEach(b=>{const yes=b.dataset.mode===a.mode;b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));});
+ const names=['客流与服务费','投资与成本',h?'电价与光储':'购电价格','收益结果'];
+ $('#nav').innerHTML=names.map((n,i)=>'<button data-step="'+i+'" class="'+(i===step?'on':'')+'" '+(i===step?'aria-current="step"':'')+'><i>'+String(i+1).padStart(2,'0')+'</i>'+n+'</button>').join('');
+ const panels=[demandForm,costsForm,()=>energyForm(h),resultsForm];
+ $('#form').innerHTML=panels[step]()+ (shownErrors&&step<3&&problems(a,h,step).length?errorsList(problems(a,h,step)):'')+
+ '<div class="foot">'+(step?'<button data-act="back">上一步</button>':'')+(step<3?'<button class="primary" data-act="next">'+(step===2?'查看测算结果':'下一步 · '+names[step+1])+'</button>':'<button data-act="save">保存项目参数</button>')+'</div>';sidebar();
+ if(!storeOK)$('footer').textContent='当前浏览器无法自动保存，请使用「保存项目」下载备份。';
+}
+function go(i){step=i;shownErrors=false;render();$('#nav').scrollIntoView({block:'start',behavior:'smooth'});}
+function locate(s,k){go(+s);let node=document.getElementById('f-'+k)||document.getElementById('d-'+k);if(!node)return;let t=node;while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}node.scrollIntoView({block:'center',behavior:'smooth'});if(node.tagName==='INPUT')node.focus({preventScroll:true});}
+function download(data,type,name){const u=URL.createObjectURL(new Blob([data],{type})),link=document.createElement('a');link.href=u;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(u),2500);}
+function exportCsv(){
+ const h=a.mode==='hybrid';if(problems(a,h).length)return;
+ const arr=[['方案','运营年','实际售电量(万度)','服务费','收入端电费','纯充电购电成本','平台费','固定成本','光储收益(含余电)','光储运维及检修','运营补贴','一次性补贴','折旧','全投资口径所得税','扣息后净利润','建设和周转金投入','期末收回','项目净现金流','累计项目现金流','贷款利息','偿还本金','资本金净现金流','扣息后所得税','光伏余电充储(万度)','剩余光伏余电(万度)']];
+ for(const type of [false,true]){if(problems(a,type).length)continue;const r=calculate(a,type);arr.push([typeName(type),0,0,0,0,0,0,0,0,0,0,0,0,0,0,r.invest,0,-r.invest,-r.invest,0,0,r.eq[0],0,0,0]);
+ r.rows.forEach((b,i)=>arr.push([typeName(type),i+1,b.q,b.service,b.electric,b.gridBill,b.platform,b.fixed,b.energyGain,b.pvOp+b.stOp+b.repair,b.opGrant,b.grant,b.dep,b.tax,b.profit,0,b.terminal,b.flow,b.cum,b.interest,b.principal,b.eqFlow,b.equityTax,b.pvToBattery,b.surplus]));}
+ download('\uFEFF'+arr.map(row=>row.map(v=>typeof v==='number'?Math.round(v*1e6)/1e6:v).join(',')).join('\r\n'),'text/csv;charset=utf-8','场站逐年现金流_金额万元.csv');
+}
+function projectAction(demo){
+ if(!confirm('切换后将替换当前草稿。如需保留，请先点「保存项目」。继续吗？'))return;
+ a=fresh(demo);persist();go(0);toast(demo?'已载入演示数据':'已新建空白项目');
+}
+document.addEventListener('click',evt=>{
+ const b=evt.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.mode){a.mode=d.mode;persist();render();return;}
+ if(d.select){const opened=[...document.querySelectorAll('details[open][id]')].map(el=>el.id);a[d.select]=d.v;persist();render();opened.forEach(id=>{const el=document.getElementById(id);if(el)el.open=true;});return;}
+ if(d.step!==undefined){go(+d.step);return;}if(d.jump!==undefined){locate(d.jump,d.key);return;}
+ switch(d.act){
+ case 'new':projectAction(false);break;case 'demo':projectAction(true);break;
+ case 'back':go(Math.max(step-1,0));break;
+ case 'next':if(problems(a,a.mode==='hybrid',step).length){shownErrors=true;render();$('#form .errorbox').scrollIntoView({block:'center'});}else go(Math.min(step+1,3));break;
+ case 'save':{const name=prompt('项目名称',a.title);if(name===null)return;a.title=name.trim().slice(0,80)||'我的项目';persist();download(JSON.stringify({v:1,project:a},null,2),'application/json','场站测算_'+a.title.replace(/[\\/:*?"<>|]/g,'_')+'.json');toast('已生成可再次打开的项目文件');break;}
+ case 'open':$('#file').click();break;
+ case 'csv':exportCsv();break;case 'print':window.print();break;
+ case 'fillhybrid':a.mode='hybrid';persist();go(2);break;
+ case 'basic':{const v=$('#basic-all').value;if(!value(v)||+v<0){toast('请填入非负的年度金额');break;}a.annual.forEach((p,i)=>{if(i<+a.years)p.basic=+v});persist();render();$('#d-annual').open=true;toast('已更新各年基本电费');break;}
+ }
+});
+document.addEventListener('input',evt=>{
+ const el=evt.target,d=el.dataset;if(!d)return;
+ if(d.k){a[d.k]=el.value===''?'':+el.value;}
+ else if(d.year!==undefined){a.annual[+d.year][d.col]=el.value===''?'':+el.value;}
+ else if(d.hour!==undefined){a.hours[+d.hour][d.col]=d.col==='band'?el.value:el.value===''?'':+el.value;}
+ else return;
+ persist();sidebar();if(shownErrors){let old=$('#form .errorbox'),remaining=problems(a,a.mode==='hybrid',step);if(old)old.outerHTML=remaining.length?errorsList(remaining):'';}
+});
+document.addEventListener('change',e=>{if(e.target.dataset.k==='years'){const open=[...document.querySelectorAll('details[open][id]')].map(d=>d.id);render();open.forEach(id=>{if(document.getElementById(id))document.getElementById(id).open=true;});}});
+$('#file').addEventListener('change',async evt=>{const f=evt.target.files[0];if(!f)return;try{if(f.size>300000)throw Error('文件过大。');const next=hydrate(JSON.parse(await f.text()));if(!confirm('用这个项目替换当前草稿？'))return;a=next;persist();go(0);toast('项目已打开');}catch(e){toast('打开失败：'+e.message)}finally{evt.target.value='';}});
+if(location.protocol==='file:')$('#offline').href=location.href;
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(sidebar,130);});
+render();
+
+</script>
+</body></html>
