@@ -149,9 +149,20 @@ footer a { color: var(--brand-dark); font-weight: 620; }
 .flash { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); max-width: min(95vw,560px); width: max-content; padding: 10px 16px; background: var(--deep); color: #fff; border-radius: 7px; z-index: 5; }
 .hidden,[hidden] { display: none !important; }
 .wide { grid-column: 1 / -1; } .emptyList { margin: 8px 0; padding-left: 20px; }
+#cash-chart { margin: 0; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.chart-head h2 { font-size: 1.02rem; }
+#chart-caption { margin: 2px 0 0; }
+#side-info { margin-top: 12px; }
 @media (max-width: 800px) {
-  .layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
-  .side { position: static; }
+  .layout { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .side { display: contents; }
+  #cash-chart { order: -1; position: sticky; top: 0; z-index: 2; padding: 7px 13px; box-shadow: 0 3px 8px #2836460c; }
+  #cash-chart .chart { height: 50px; }
+  #cash-chart .chart-head h2 { font-size: .94rem; }
+  #cash-chart .tiny { font-size: .78rem; }
+  #side-info { order: 1; margin-top: 0; }
+  html { scroll-padding-top: 116px; }
   .nav button { padding-inline: .66rem; }
 }
 @media (max-width: 560px) {
@@ -191,7 +202,7 @@ footer a { color: var(--brand-dark); font-weight: 620; }
 @media print {
   :root,body { background: white; }
   header,.types,.nav,.foot,.flash,.noprint,.preset,.side-audit,.year-pick,footer,#form button,dialog { display: none !important; }
-  .layout { display: block; } .side { position: static; }
+  .layout { display: block; } .side { display: block; position: static; } #cash-chart { position: static; break-inside: avoid; box-shadow: none; }
   .hero { margin: 6px 0; } .card,.audit { break-inside: auto; }
   .scroll { overflow: visible; } #form table { table-layout: fixed; font-size: 8pt; }
   #form td,#form th { overflow-wrap: anywhere; white-space: normal; padding: 3pt 2pt; }
@@ -208,7 +219,14 @@ footer a { color: var(--brand-dark); font-weight: 620; }
   <div class="hero"><div><h1>充电场站收益测算</h1><p>选择站型，填写关键数据，查看投资和收益。</p></div><span id="state" class="state"></span></div>
   <div class="types" role="group" aria-label="选择站型"><button class="type" data-mode="pure"><b>纯充电站</b><small>充电服务和售电收益</small></button><button class="type" data-mode="hybrid"><b>光储充站</b><small>充电、光伏和储能收益</small></button></div>
   <nav id="nav" class="nav" aria-label="测算步骤"></nav>
-  <div class="layout"><article id="form" class="card"></article><aside id="side" class="side"></aside></div>
+  <div class="layout"><article id="form" class="card"></article><aside id="side" class="side" aria-label="测算概览">
+    <section id="cash-chart" class="card" data-ready="false" aria-labelledby="cash-title">
+      <div class="chart-head"><h2 id="cash-title">累计项目现金流</h2><span class="tiny">万元</span></div>
+      <canvas id="chart" class="chart" role="img" aria-label="累计项目现金流，等待填写项目数据"></canvas>
+      <p id="chart-caption" class="tiny"></p>
+    </section>
+    <div id="side-info"></div>
+  </aside></div>
   <footer><a id="offline" href="场站收益测算器.html" download="场站收益测算器.html">下载离线网页</a><span id="save-status">保存项目后，可通过“打开项目”继续填写。</span></footer>
 </main>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -950,31 +968,52 @@ function resultsForm(){
  '<div class="preset noprint"><button data-act="csv">下载逐年结果 CSV</button><button data-act="print">打印结果</button></div>';
 }
 function plot(r){
- const el=$('#chart');if(!el)return;const w=el.clientWidth||300,h=150,ratio=window.devicePixelRatio||1;el.width=w*ratio;el.height=h*ratio;
- const g=el.getContext('2d');if(!g)return;g.scale(ratio,ratio);
- const values=[-r.invest,...r.rows.map(v=>v.cum)],low=Math.min(0,...values),hi=Math.max(0,...values);
- const x=i=>8+i*(w-16)/(values.length-1),y=v=>14+(hi-v)*(h-46)/Math.max(1,hi-low),z=y(0);
- g.strokeStyle='#a7aeb7';g.beginPath();g.setLineDash([3,3]);g.moveTo(2,z);g.lineTo(w-2,z);g.stroke();g.setLineDash([]);
- g.beginPath();g.moveTo(x(0),z);values.forEach((v,i)=>g.lineTo(x(i),y(v)));g.lineTo(x(values.length-1),z);g.closePath();g.fillStyle='#fbe7e8';g.fill();
- g.beginPath();values.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.strokeStyle='#b82032';g.lineWidth=2.8;g.stroke();
- g.fillStyle='#515967';g.font='12px sans-serif';g.fillText('建设期',2,h-5);g.textAlign='right';g.fillText('第 '+(values.length-1)+' 年',w-2,h-5);
+ const el=$('#chart'),w=el.clientWidth,h=el.clientHeight;
+ if(!w||!h)return;
+ const ratio=window.devicePixelRatio||1;
+ el.width=Math.round(w*ratio);el.height=Math.round(h*ratio);
+ const g=el.getContext('2d');if(!g)return;
+ g.scale(ratio,ratio);
+ const top=h<80?5:12,bottom=h-21;
+ function guide(y){
+  g.beginPath();g.setLineDash([3,3]);g.moveTo(3,y);g.lineTo(w-3,y);g.stroke();g.setLineDash([]);
+ }
+ if(r){
+  const values=[-r.invest,...r.rows.map(v=>v.cum)],low=Math.min(0,...values),hi=Math.max(0,...values);
+  const x=i=>8+i*(w-16)/(values.length-1),y=v=>hi===low?(top+bottom)/2:top+(hi-v)*(bottom-top)/(hi-low),zero=y(0);
+  g.strokeStyle='#a7aeb7';guide(zero);
+  g.beginPath();g.moveTo(x(0),zero);values.forEach((v,i)=>g.lineTo(x(i),y(v)));g.lineTo(x(values.length-1),zero);g.closePath();g.fillStyle='#fbe7e8';g.fill();
+  g.beginPath();values.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.strokeStyle='#b82032';g.lineWidth=2.8;g.stroke();
+ }else{
+  g.strokeStyle='#d9dde2';
+  guide(top);guide(bottom);
+  g.fillStyle='#58616c';g.font='13px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('待生成曲线',w/2,(top+bottom)/2);
+ }
+ g.textBaseline='alphabetic';g.fillStyle='#515967';g.font='12px sans-serif';
+ g.textAlign='left';g.fillText('建设期',2,h-4);g.textAlign='right';g.fillText(r?'第 '+r.rows.length+' 年':'运营期末',w-2,h-4);
 }
 function sidebar(){
  const hybrid=a.mode==='hybrid',errors=problems(a,hybrid);
+ const r=errors.length?null:calculate(a,hybrid);
+ const caption=r?'期初 '+fmt(-r.invest,1)+' 万元　期末 '+fmt(r.total,1)+' 万元':'待补或核对：'+names.slice(0,resultStep).filter((name,i)=>errors.some(e=>e.s===i)).join('、');
+ $('#cash-chart').dataset.ready=String(!!r);
+ $('#chart-caption').textContent=caption;
+ $('#chart').setAttribute('aria-label',typeName(hybrid)+'累计项目现金流。'+caption);
+ plot(r);
+ const metrics=[['静态回本',r&&yrs(r,r.pay)],['税后收益率 IRR',r&&roundPct(r.irr)],['首年售电',r&&fmt(r.rows[0].q,1)+' 万度'],['税后净现值',r&&fmt(r.npv,1)+' 万元']];
+ const summary='<section class="readout"><h2>'+typeName(hybrid)+' · 首年项目净现金流</h2><div class="big">'+(r?fmt(r.rows[0].flow,1):'—')+'<small>万元</small></div><div class="mini">'+metrics.map(([label,number])=>'<div><span>'+label+'</span><b>'+(number??'—')+'</b></div>').join('')+'</div>'+
+  (r&&step!==resultStep?'<button class="side-audit" data-act="audit">查看计算公式与过程</button>':'')+'</section>';
+ let progress='';
  if(errors.length){
   const byStep=names.slice(0,resultStep).map((name,i)=>{
    const pending=errors.filter(e=>e.s===i),first=pending[0];
    const attrs=first?'data-jump="'+i+'" data-key="'+esc(first.k)+'"':'data-step="'+i+'"';
    return '<button '+attrs+'><span>'+name+'</span><small>'+(first?'待填或核对 '+pending.length+' 项':'已填齐')+'</small></button>';
   });
-  $('#side').innerHTML='<section class="card"><h2>填写进度</h2><div class="progress-steps">'+byStep.join('')+'</div><p class="tiny">填齐关键数据后，即可查看收益。</p></section>';
-  return;
+  progress='<section class="card"><h2>填写进度</h2><div class="progress-steps">'+byStep.join('')+'</div></section>';
  }
- const r=calculate(a,hybrid);
- $('#side').innerHTML='<section class="readout"><h2>'+typeName(hybrid)+' · 首年项目净现金流</h2><div class="big">'+fmt(r.rows[0].flow,1)+'<small>万元</small></div><div class="mini"><div><span>静态回本</span><b>'+yrs(r,r.pay)+'</b></div><div><span>税后收益率 IRR</span><b>'+roundPct(r.irr)+'</b></div><div><span>首年售电</span><b>'+fmt(r.rows[0].q,1)+' 万度</b></div><div><span>税后净现值</span><b>'+fmt(r.npv,1)+' 万元</b></div></div></section>'+
- '<section class="card"><h3>累计项目现金流</h3><canvas id="chart" class="chart" aria-label="从初始投入到期末的累计现金流，单位万元"></canvas><p class="tiny">期初 '+fmt(-r.invest,1)+' 万元　期末 '+fmt(r.total,1)+' 万元</p></section>';
- plot(r);
- if(step!==resultStep)$('#side .readout').insertAdjacentHTML('beforeend','<button class="side-audit" data-act="audit">查看计算公式与过程</button>');
+ $('#side-info').innerHTML=summary+progress;
 }
 function render(){
  const h=a.mode==='hybrid';$('.state').textContent=(a.demo?'示例测算':'项目测算')+' · '+a.years+' 年';document.querySelectorAll('[data-mode]').forEach(b=>{const yes=b.dataset.mode===a.mode;b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));});
